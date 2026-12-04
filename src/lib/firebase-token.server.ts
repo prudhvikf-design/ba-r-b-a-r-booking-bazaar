@@ -2,7 +2,9 @@
 import { createRemoteJWKSet, jwtVerify } from "jose";
 
 const jwks = createRemoteJWKSet(
-  new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"),
+  new URL(
+    "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com",
+  ),
 );
 
 export async function verifyFirebasePhoneToken(idToken: string): Promise<string> {

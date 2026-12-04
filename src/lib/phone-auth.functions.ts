@@ -31,7 +31,8 @@ export const exchangeFirebasePhoneToken = createServerFn({ method: "POST" })
 
     const link = await supabaseAdmin.auth.admin.generateLink({ type: "magiclink", email });
     const tokenHash = link.data?.properties?.hashed_token;
-    if (link.error || !tokenHash || !link.data.user) throw new Error("Could not sign you in. Please try again.");
+    if (link.error || !tokenHash || !link.data.user)
+      throw new Error("Could not sign you in. Please try again.");
     if (created.error) {
       await supabaseAdmin.auth.admin.updateUserById(link.data.user.id, {
         app_metadata: { ...link.data.user.app_metadata, phone_verified: phone },
@@ -49,7 +50,8 @@ export const linkVerifiedPhone = createServerFn({ method: "POST" })
     const phone = await verifyFirebasePhoneToken(data.idToken);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: current, error } = await supabaseAdmin.auth.admin.getUserById(context.userId);
-    if (error || !current.user) throw new Error("Could not find your account. Please sign in again.");
+    if (error || !current.user)
+      throw new Error("Could not find your account. Please sign in again.");
     const update = await supabaseAdmin.auth.admin.updateUserById(context.userId, {
       app_metadata: { ...current.user.app_metadata, phone_verified: phone },
     });

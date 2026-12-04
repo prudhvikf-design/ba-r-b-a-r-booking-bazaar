@@ -4,7 +4,11 @@ import type { ConfirmationResult } from "firebase/auth";
 import { ShieldCheck, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { confirmFirebaseSmsCode, firebasePhoneEnabled, sendFirebaseSmsCode } from "@/integrations/firebase/phone";
+import {
+  confirmFirebaseSmsCode,
+  firebasePhoneEnabled,
+  sendFirebaseSmsCode,
+} from "@/integrations/firebase/phone";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -33,12 +37,22 @@ export function PhoneGate({ children }: { children: ReactNode }) {
   const location = useLocation();
 
   if (!firebasePhoneEnabled) return <>{children}</>;
-  if (loading) return <div className="container-page py-8"><ListSkeleton rows={3} /></div>;
+  if (loading)
+    return (
+      <div className="container-page py-8">
+        <ListSkeleton rows={3} />
+      </div>
+    );
   if (!user) {
     return (
-      <GateCard title="Sign in to see salons near you" description="Verify your mobile number with a one-time code to browse salons, services and prices.">
+      <GateCard
+        title="Sign in to see salons near you"
+        description="Verify your mobile number with a one-time code to browse salons, services and prices."
+      >
         <Button asChild variant="hero" size="lg" className="w-full">
-          <Link to="/auth" search={{ mode: "signin", redirect: location.href }}>Sign in with mobile OTP</Link>
+          <Link to="/auth" search={{ mode: "signin", redirect: location.href }}>
+            Sign in with mobile OTP
+          </Link>
         </Button>
       </GateCard>
     );
@@ -47,7 +61,15 @@ export function PhoneGate({ children }: { children: ReactNode }) {
   return <VerifyPhoneCard />;
 }
 
-function GateCard({ title, description, children }: { title: string; description: string; children: ReactNode }) {
+function GateCard({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description: string;
+  children: ReactNode;
+}) {
   return (
     <div className="container-page flex justify-center py-12">
       <div className="w-full max-w-md rounded-xl border border-border bg-card p-6 text-center">
@@ -102,25 +124,63 @@ function VerifyPhoneCard() {
   };
 
   return (
-    <GateCard title="Verify your mobile number" description="One quick step: we text you a code. After that you can see nearby salons, services and prices.">
+    <GateCard
+      title="Verify your mobile number"
+      description="One quick step: we text you a code. After that you can see nearby salons, services and prices."
+    >
       <div className="space-y-3">
         <div className="space-y-1.5">
           <Label htmlFor="gatePhone">Indian mobile number</Label>
-          <Input id="gatePhone" type="tel" inputMode="tel" autoComplete="tel" placeholder="+91 98765 43210" value={phone} onChange={(e) => { setPhone(e.target.value); setSent(false); }} />
+          <Input
+            id="gatePhone"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            placeholder="+91 98765 43210"
+            value={phone}
+            onChange={(e) => {
+              setPhone(e.target.value);
+              setSent(false);
+            }}
+          />
         </div>
         <div id="gate-recaptcha" />
         {sent && (
           <div className="space-y-1.5">
             <Label htmlFor="gateCode">6-digit code</Label>
-            <Input id="gateCode" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} />
+            <Input
+              id="gateCode"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+            />
           </div>
         )}
-        {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
-        <Button variant="hero" className="w-full" disabled={busy} onClick={() => void (sent ? verify() : send())}>
+        {error && (
+          <p className="text-sm text-destructive" role="alert">
+            {error}
+          </p>
+        )}
+        <Button
+          variant="hero"
+          className="w-full"
+          disabled={busy}
+          onClick={() => void (sent ? verify() : send())}
+        >
           <Smartphone /> {busy ? "Please wait…" : sent ? "Verify and continue" : "Send code"}
         </Button>
         {sent && (
-          <Button variant="ghost" className="w-full" disabled={busy} onClick={() => { setSent(false); setCode(""); }}>
+          <Button
+            variant="ghost"
+            className="w-full"
+            disabled={busy}
+            onClick={() => {
+              setSent(false);
+              setCode("");
+            }}
+          >
             Change number / resend code
           </Button>
         )}
