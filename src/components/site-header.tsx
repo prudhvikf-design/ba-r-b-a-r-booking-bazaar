@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/lib/auth";
 import { initials } from "@/lib/format";
+import { displayContact } from "@/lib/otp";
 
 type NavItem = { to: "/salons" | "/home" | "/bookings" | "/owner" | "/admin" | "/profile"; label: string; icon: typeof Search };
 
@@ -30,7 +31,7 @@ export function SiteHeader() {
     if (hasRole("admin")) items.push({ to: "/admin", label: "Admin", icon: Shield });
   }
 
-  const name = (user?.user_metadata?.["full_name"] as string | undefined) ?? user?.email ?? "";
+  const name = (user?.user_metadata?.["full_name"] as string | undefined) ?? displayContact(user?.email);
 
   return (
     <header className="sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur-md">
@@ -70,7 +71,7 @@ export function SiteHeader() {
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuLabel className="truncate font-normal text-muted-foreground">{user.email}</DropdownMenuLabel>
+                <DropdownMenuLabel className="truncate font-normal text-muted-foreground">{displayContact(user.email)}</DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild>
                   <Link to="/profile"><User /> Profile</Link>

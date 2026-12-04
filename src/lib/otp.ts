@@ -31,3 +31,20 @@ export function otpErrorMessage(
   }
   return msg;
 }
+
+const PHONE_ACCOUNT_DOMAIN = "@phone.barbar.invalid";
+
+/** Internal sign-in address for accounts created with mobile OTP. `.invalid` can never receive mail. */
+export function phoneAccountEmail(phoneE164: string): string {
+  return `p${phoneE164.replace(/\D/g, "")}${PHONE_ACCOUNT_DOMAIN}`;
+}
+
+/** What to show people instead of the internal address: the mobile number for phone accounts. */
+export function displayContact(email: string | null | undefined): string {
+  if (!email) return "";
+  if (email.endsWith(PHONE_ACCOUNT_DOMAIN)) {
+    const digits = email.slice(1, -PHONE_ACCOUNT_DOMAIN.length);
+    return digits.startsWith("91") ? `+91 ${digits.slice(2, 7)} ${digits.slice(7)}` : `+${digits}`;
+  }
+  return email;
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeIndianPhone, otpErrorMessage } from "./otp";
+import { displayContact, normalizeIndianPhone, otpErrorMessage, phoneAccountEmail } from "./otp";
 
 describe("normalizeIndianPhone", () => {
   it("accepts common ways of writing an Indian mobile number", () => {
@@ -31,5 +31,15 @@ describe("otpErrorMessage", () => {
     expect(otpErrorMessage({ message: "email rate limit exceeded" }, "email", "signup")).toMatch(
       /wait/,
     );
+  });
+});
+
+describe("phone accounts", () => {
+  it("shows the mobile number instead of the internal address", () => {
+    const email = phoneAccountEmail("+919876543210");
+    expect(email).toBe("p919876543210@phone.barbar.invalid");
+    expect(displayContact(email)).toBe("+91 98765 43210");
+    expect(displayContact("a@b.com")).toBe("a@b.com");
+    expect(displayContact(null)).toBe("");
   });
 });

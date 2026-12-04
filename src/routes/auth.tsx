@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import type { ConfirmationResult } from "firebase/auth";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { z } from "zod";
 import { toast } from "sonner";
@@ -10,6 +11,8 @@ import { Label } from "@/components/ui/label";
 import { GoogleButton } from "@/components/google-button";
 import { useAuth, safeRedirect } from "@/lib/auth";
 import { errorMessage } from "@/lib/errors";
+import { confirmFirebaseSmsCode, sendFirebaseSmsCode } from "@/integrations/firebase/phone";
+import { exchangeFirebasePhoneToken } from "@/lib/phone-auth.functions";
 import { normalizeIndianPhone, otpErrorMessage, type OtpChannel } from "@/lib/otp";
 import heroImg from "@/assets/hero-barber.jpg";
 
@@ -52,6 +55,7 @@ function AuthPage() {
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [useOtp, setUseOtp] = useState(false);
   const [otpChannel, setOtpChannel] = useState<OtpChannel>("email");
+  const smsConfirmation = useRef<ConfirmationResult | null>(null);
   const [otpSent, setOtpSent] = useState(false);
   const [otpCode, setOtpCode] = useState("");
   const [otpBusy, setOtpBusy] = useState(false);
@@ -101,17 +105,17 @@ function AuthPage() {
     if (!to) return;
     setOtpBusy(true);
     try {
-      const fullName = form.fullName.trim();
-      const meta = mode === "signup" ? { data: { full_name: fullName, ...("phone" in to ? { phone: to.phone } : {}) } } : {};
-      const { error } =
-        "email" in to
-          ? await supabase.auth.signInWithOtp({
-              email: to.email,
-              options: { shouldCreateUser: mode === "signup", emailRedirectTo: `${window.location.origin}${target}`, ...meta },
-            })
-          : await supabase.auth.signInWithOtp({ phone: to.phone, options: { shouldCreateUser: mode === "signup", ...meta } });
-      if (error) throw error;
-      if ("phone" in to) setForm((f) => ({ ...f, phone: to.phone }));
+      if ("email" in to) {
+        const meta = mode === "signup" ? { data: { full_name: form.fullName.trim() } } : {};
+        const { error } = await supabase.auth.signInWithOtp({
+          email: to.email,
+          options: { shouldCreateUser: mode === "signup", emailRedirectTo: `${window.location.origin}${target}`, ...meta },
+        });
+        if (error) throw error;
+      } else {
+        smsConfirmation.current = await sendFirebaseSmsCode(to.phone, "recaptcha-container");
+        setForm((f) => ({ ...f, phone: to.phone }));
+      }
       setOtpSent(true);
       toast.success("email" in to ? "Code sent. Check your email inbox." : "Code sent. Check your SMS messages.");
     } catch (err) {
@@ -132,11 +136,20 @@ function AuthPage() {
     if (!to) return;
     setOtpBusy(true);
     try {
-      const { error } =
-        "email" in to
-          ? await supabase.auth.verifyOtp({ email: to.email, token, type: "email" })
-          : await supabase.auth.verifyOtp({ phone: to.phone, token, type: "sms" });
-      if (error) throw error;
+      if ("email" in to) {
+        const { error } = await supabase.auth.verifyOtp({ email: to.email, token, type: "email" });
+        if (error) throw error;
+      } else {
+        if (!smsConfirmation.current) throw new Error("Request a new code first.");
+        const idToken = await confirmFirebaseSmsCode(smsConfirmation.current, token);
+        const fullName = form.fullName.trim();
+        const { tokenHash } = await exchangeFirebasePhoneToken({
+          data: { idToken, ...(mode === "signup" && fullName ? { fullName } : {}) },
+        });
+        const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: "email" });
+        if (error) throw error;
+        smsConfirmation.current = null;
+      }
       toast.success(mode === "signup" ? "Verified. Welcome to BaRbaR!" : "Welcome back!");
       navigate({ to: target, replace: true });
     } catch (err) {
@@ -291,6 +304,7 @@ function AuthPage() {
                           <Input id="otpPhone" type="tel" inputMode="tel" autoComplete="tel" value={form.phone} onChange={(e) => { set("phone")(e); setOtpSent(false); }} placeholder="+91 98765 43210" />
                         </Field>
                       )}
+                      <div id="recaptcha-container" />
                       {!otpSent ? (
                         <Button type="button" variant="hero" className="w-full" disabled={otpBusy} onClick={() => void sendOtp()}>
                           {otpBusy ? "Sending code…" : "Send code"}

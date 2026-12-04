@@ -36,6 +36,22 @@ npm i
 npm run dev
 ```
 
+## One-time code sign-in (OTP)
+
+Customers can sign in or register on `/auth` with a one-time code instead of a password.
+
+- **Email code (free):** uses the built-in auth email. The built-in sender allows only a few emails an hour, so for real traffic connect a free SMTP service (for example Brevo) in Lovable Cloud auth settings. To show a typed code, the magic-link email template should include `{{ .Token }}`; otherwise the email's sign-in link still works.
+- **Mobile code (Firebase, first 10 SMS a day free):** Firebase sends and checks the SMS. The server (`src/lib/phone-auth.functions.ts`) verifies Firebase's ID token and then signs the person into their normal BaRbaR account, so roles and row-level security are unchanged. Phone-only accounts get an internal `@phone.barbar.invalid` address that the app shows as the mobile number.
+
+### Turning on mobile OTP (owner, one time)
+
+1. Create a project at https://console.firebase.google.com. Firebase needs the Blaze (pay as you go) plan for SMS; the first 10 SMS a day are free, after that each SMS to India is charged. Set a budget alert.
+2. Authentication → Sign-in method → enable **Phone**. Under SMS region policy, allow only India.
+3. Authentication → Settings → Authorized domains → add `ba-r-b-a-r-booking-bazaar.lovable.app` (and any custom domain).
+4. Project settings → Your apps → add a Web app and copy its config into these environment variables (public web config, not secrets): `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID`.
+
+Until those are set, choosing Mobile tells customers to use email.
+
 ## Administrator access
 
 - Admins sign in at `/admin/login` with email and password. After sign-in the server validates the session and checks the `admin` role in the database; non-admin accounts are signed out and refused.

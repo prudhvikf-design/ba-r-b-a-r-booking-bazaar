@@ -19,6 +19,7 @@ import { useAuth } from "@/lib/auth";
 import { formatDuration, formatINR } from "@/lib/format";
 import { errorMessage } from "@/lib/errors";
 import type { AppRole, SalonStatus } from "@/lib/types";
+import { displayContact } from "@/lib/otp";
 
 type Overview = {
   customers: number; salons: number; salons_pending: number; services: number; staff: number;
@@ -96,7 +97,7 @@ export function AdminUsers() {
             <li key={u.id} className="flex flex-wrap items-center gap-3 p-4">
               <div className="min-w-0 flex-1">
                 <p className="font-medium">{u.full_name || "—"} {u.id === user?.id && <span className="text-xs text-muted-foreground">(you)</span>}</p>
-                <p className="truncate text-sm text-muted-foreground">{u.email}{u.phone ? ` · ${u.phone}` : ""}{u.city ? ` · ${u.city}` : ""}</p>
+                <p className="truncate text-sm text-muted-foreground">{displayContact(u.email)}{u.phone && !u.email?.endsWith(".invalid") ? ` · ${u.phone}` : ""}{u.city ? ` · ${u.city}` : ""}</p>
                 <div className="mt-1 flex flex-wrap items-center gap-1">
                   {u.roles.map((r) => <Badge key={r} variant={r === "admin" ? "gold" : "muted"}>{ROLE_LABEL[r]}</Badge>)}
                   <span className="text-xs text-muted-foreground">{u.booking_count} bookings · Joined {u.created_at ? new Date(u.created_at).toLocaleDateString("en-IN") : "—"}</span>
@@ -108,7 +109,7 @@ export function AdminUsers() {
                   const self = u.id === user?.id && r === "admin";
                   return (
                     <Button key={r} size="sm" variant={has ? "outline" : "goldOutline"} disabled={self}
-                      onClick={() => setPending({ id: u.id, name: u.full_name || u.email, role: r, grant: !has })}>
+                      onClick={() => setPending({ id: u.id, name: u.full_name || displayContact(u.email), role: r, grant: !has })}>
                       {has ? `Remove ${ROLE_LABEL[r].toLowerCase()}` : `Make ${ROLE_LABEL[r].toLowerCase()}`}
                     </Button>
                   );
