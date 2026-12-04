@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { CalendarDays, Clock, ExternalLink, IndianRupee, Plus, Scissors, Store, Users } from "lucide-react";
+import { CalendarDays, Clock, ExternalLink, IndianRupee, Plus, Scissors, Store, TrendingUp, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -14,6 +14,7 @@ import { ServicesManager } from "@/components/owner/services-manager";
 import { StaffManager } from "@/components/owner/staff-manager";
 import { HoursEditor } from "@/components/owner/hours-editor";
 import { ManageBookings, type ManagedBooking } from "@/components/booking/manage-bookings";
+import { SalonInsightsPanel } from "@/components/owner/salon-insights-panel";
 import { useAuth } from "@/lib/auth";
 import { ownerSalonsQuery } from "@/lib/queries";
 import { formatINR } from "@/lib/format";
@@ -97,12 +98,14 @@ function OwnerPage() {
       <Tabs defaultValue="appointments">
         <TabsList className="mb-6 flex h-auto w-full flex-wrap justify-start gap-1 bg-muted p-1 sm:w-auto">
           <TabsTrigger value="appointments"><CalendarDays className="size-4" /> Appointments</TabsTrigger>
+          <TabsTrigger value="insights"><TrendingUp className="size-4" /> Insights</TabsTrigger>
           <TabsTrigger value="services"><Scissors className="size-4" /> Services</TabsTrigger>
           <TabsTrigger value="staff"><Users className="size-4" /> Team</TabsTrigger>
           <TabsTrigger value="hours"><Clock className="size-4" /> Hours</TabsTrigger>
           <TabsTrigger value="profile"><Store className="size-4" /> Profile</TabsTrigger>
         </TabsList>
         <TabsContent value="appointments"><OwnerAppointments salonId={salon.id} /></TabsContent>
+        <TabsContent value="insights"><OwnerInsights salonId={salon.id} /></TabsContent>
         <TabsContent value="services"><ServicesManager salonId={salon.id} /></TabsContent>
         <TabsContent value="staff"><StaffManager salonId={salon.id} /></TabsContent>
         <TabsContent value="hours"><HoursEditor salonId={salon.id} /></TabsContent>
@@ -112,8 +115,7 @@ function OwnerPage() {
   );
 }
 
-function OwnerAppointments({ salonId }: { salonId: string }) {
-  const q = useQuery({
+const ownerBookingsQuery = (salonId: string) => ({
     queryKey: ["owner", "bookings", salonId],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -126,6 +128,16 @@ function OwnerAppointments({ salonId }: { salonId: string }) {
       return (data ?? []) as ManagedBooking[];
     },
   });
+
+function OwnerInsights({ salonId }: { salonId: string }) {
+  const q = useQuery(ownerBookingsQuery(salonId));
+  if (q.isLoading) return <ListSkeleton />;
+  if (q.isError) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
+  return <SalonInsightsPanel rows={q.data ?? []} />;
+}
+
+function OwnerAppointments({ salonId }: { salonId: string }) {
+  const q = useQuery(ownerBookingsQuery(salonId));
   if (q.isLoading) return <ListSkeleton />;
   if (q.isError) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
   const rows = q.data ?? [];

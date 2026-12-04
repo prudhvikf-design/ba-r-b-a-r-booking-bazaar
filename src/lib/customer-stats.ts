@@ -6,7 +6,14 @@ export interface StatBooking {
   end_at: string;
   price_paise: number;
   service_name: string;
-  salons: { id: string; name: string; slug: string; area: string; city: string; is_demo: boolean } | null;
+  salons: {
+    id: string;
+    name: string;
+    slug: string;
+    area: string;
+    city: string;
+    is_demo: boolean;
+  } | null;
 }
 
 export interface RecentSalon {
@@ -30,7 +37,10 @@ export interface CustomerStats {
 }
 
 /** Summarises a customer's bookings for their dashboard. Only completed visits count as spending. */
-export function customerStats(bookings: readonly StatBooking[], now: number = Date.now()): CustomerStats {
+export function customerStats(
+  bookings: readonly StatBooking[],
+  now: number = Date.now(),
+): CustomerStats {
   let upcoming = 0;
   let completed = 0;
   let spentPaise = 0;
@@ -38,7 +48,8 @@ export function customerStats(bookings: readonly StatBooking[], now: number = Da
   const salons = new Map<string, RecentSalon>();
 
   for (const b of bookings) {
-    if ((b.status === "pending" || b.status === "confirmed") && new Date(b.end_at).getTime() > now) upcoming++;
+    if ((b.status === "pending" || b.status === "confirmed") && new Date(b.end_at).getTime() > now)
+      upcoming++;
     if (b.status === "cancelled") cancelled++;
     if (b.status !== "completed") continue;
     completed++;
@@ -66,7 +77,10 @@ export function customerStats(bookings: readonly StatBooking[], now: number = Da
   }
 
   const recentSalons = [...salons.values()].sort((a, b) => b.lastVisit.localeCompare(a.lastVisit));
-  const favourite = [...salons.values()].sort((a, b) => b.visits - a.visits || b.lastVisit.localeCompare(a.lastVisit))[0] ?? null;
+  const favourite =
+    [...salons.values()].sort(
+      (a, b) => b.visits - a.visits || b.lastVisit.localeCompare(a.lastVisit),
+    )[0] ?? null;
   return { upcoming, completed, spentPaise, cancelled, favourite, recentSalons };
 }
 

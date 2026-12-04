@@ -1,8 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { customerStats, timeUntil, type StatBooking } from "./customer-stats";
 
-const salon = (id: string) => ({ id, name: `Salon ${id}`, slug: id, area: "Indiranagar", city: "Bengaluru", is_demo: false });
-const b = (status: StatBooking["status"], start: string, price: number, s = "a", service = "Haircut"): StatBooking => ({
+const salon = (id: string) => ({
+  id,
+  name: `Salon ${id}`,
+  slug: id,
+  area: "Indiranagar",
+  city: "Bengaluru",
+  is_demo: false,
+});
+const b = (
+  status: StatBooking["status"],
+  start: string,
+  price: number,
+  s = "a",
+  service = "Haircut",
+): StatBooking => ({
   status,
   start_at: start,
   end_at: new Date(new Date(start).getTime() + 30 * 60_000).toISOString(),
@@ -36,7 +49,12 @@ describe("customerStats", () => {
   });
 
   it("handles no bookings", () => {
-    expect(customerStats([], NOW)).toMatchObject({ upcoming: 0, completed: 0, spentPaise: 0, favourite: null });
+    expect(customerStats([], NOW)).toMatchObject({
+      upcoming: 0,
+      completed: 0,
+      spentPaise: 0,
+      favourite: null,
+    });
   });
 });
 
