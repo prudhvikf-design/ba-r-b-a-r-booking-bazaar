@@ -128,3 +128,38 @@ jobs:
           path: android/app/build/outputs/bundle/release/${{ matrix.artifact }}.aab
           if-no-files-found: error
           retention-days: 30
+
+  # Manual runs also publish the APKs as a GitHub Release, so they can be downloaded
+  # directly from the repository's Releases page (no zip, no Actions page).
+  publish-release:
+    name: Publish downloadable APKs
+    needs: build-android
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download built APKs
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          pattern: BaRbaR-*-APK
+      - name: Name the files
+        run: |
+          mkdir -p release
+          cp dist/BaRbaR-Customer-APK/app-debug.apk release/BaRbaR-Customer.apk
+          cp dist/BaRbaR-Salon-APK/app-debug.apk release/BaRbaR-Salon-Owner.apk
+          ls -la release
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-v1.0.${{ github.run_number }}
+          name: BaRbaR Android apps 1.0.${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          prerelease: true
+          body: |
+            Install on an Android phone: download the APK, open it, and allow installing from this source when asked.
+            - BaRbaR-Customer.apk: for customers
+            - BaRbaR-Salon-Owner.apk: for salon owners
+            Both apps open the live BaRbaR website and need internet. Admin and backend dashboards are on the website at /admin/login.
+          files: release/*.apk
