@@ -52,6 +52,14 @@ Customers can sign in or register on `/auth` with a one-time code instead of a p
 
 Until those are set, choosing Mobile tells customers to use email.
 
+## Dashboards and apps
+
+- Customer: `/home` (Android app "BaRbaR Customer"). Customers verify their mobile number by OTP before browsing salons once Firebase is configured.
+- Salon owner: `/owner` (Android app "BaRbaR Salon"): appointments, customers, insights, services, team, hours, profile.
+- Admin: `/admin/login` then `/admin`. Backend: `/admin/login` then `/backend` (live controls, health, sign-ups, data checks). Neither is linked from the public apps.
+- Live controls on `/backend` are stored in `public.app_settings` and pushed to open screens through Supabase realtime. The table is created through Lovable; until then defaults apply.
+- Android: `.github/workflows/android-apk.yml` builds debug APKs for both apps, and signed Play Store bundles (AAB) when `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` are set as repository secrets.
+
 ## Administrator access
 
 - Admins sign in at `/admin/login` with email and password. After sign-in the server validates the session and checks the `admin` role in the database; non-admin accounts are signed out and refused.
