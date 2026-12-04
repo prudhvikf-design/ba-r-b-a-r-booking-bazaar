@@ -1,8 +1,10 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { Button } from "@/components/ui/button";
 import {
   CalendarDays,
   LayoutDashboard,
   Scissors,
+  Server,
   Shield,
   Store,
   Users,
@@ -48,7 +50,12 @@ function AdminPage() {
       <p className="flex items-center gap-2 text-sm text-primary">
         <Shield className="size-4" aria-hidden="true" /> Admin
       </p>
-      <h1 className="mt-1 font-display text-3xl font-bold sm:text-4xl">Control room</h1>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <h1 className="mt-1 font-display text-3xl font-bold sm:text-4xl">Control room</h1>
+        <Button asChild variant="outline" size="sm">
+          <Link to="/backend"><Server /> Backend dashboard</Link>
+        </Button>
+      </div>
       <Tabs defaultValue="overview" className="mt-6">
         <TabsList className="mb-6 flex h-auto w-full flex-wrap justify-start gap-1 bg-muted p-1 sm:w-auto">
           <TabsTrigger value="overview">

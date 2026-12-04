@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { CalendarDays, CheckCircle2, Heart, Repeat, Search, Store, Shield, Wallet } from "lucide-react";
+import { toast } from "sonner";
+import { CalendarDays, CheckCircle2, LocateFixed, Heart, Repeat, Search, Store, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SalonCard } from "@/components/salon-card";
@@ -10,7 +11,9 @@ import { CardGridSkeleton, EmptyState, ErrorState, ListSkeleton } from "@/compon
 import { useAuth } from "@/lib/auth";
 import { customerStats, timeUntil } from "@/lib/customer-stats";
 import { formatINR } from "@/lib/format";
-import { featuredSalonsQuery, myBookingsQuery, myProfileQuery, salonSearchQuery } from "@/lib/queries";
+import { currentPosition, matchCity, placeNamesAt } from "@/lib/nearby";
+import { citiesQuery, featuredSalonsQuery, myBookingsQuery, myProfileQuery, salonSearchQuery } from "@/lib/queries";
+import { PhoneGate } from "@/components/phone-gate";
 
 export const Route = createFileRoute("/_authenticated/home")({
   head: () => ({
@@ -21,7 +24,11 @@ export const Route = createFileRoute("/_authenticated/home")({
       { property: "og:description", content: "Your upcoming appointments and salons picked for you." },
     ],
   }),
-  component: HomePage,
+  component: () => (
+    <PhoneGate>
+      <HomePage />
+    </PhoneGate>
+  ),
 });
 
 function HomePage() {
@@ -31,10 +38,38 @@ function HomePage() {
   const uid = user?.id ?? "";
   const profile = useQuery({ ...myProfileQuery(uid), enabled: !!user });
   const bookings = useQuery({ ...myBookingsQuery(uid), enabled: !!user });
-  const city = profile.data?.city ?? undefined;
+  const [near, setNear] = useState<{ city: string; area?: string } | null>(null);
+  const [locating, setLocating] = useState(false);
+  const cities = useQuery(citiesQuery());
+  const city = near?.city ?? profile.data?.city ?? undefined;
+
+  const findNearby = async () => {
+    setLocating(true);
+    try {
+      const { lat, lon } = await currentPosition();
+      const place = await placeNamesAt(lat, lon);
+      const all = cities.data ?? (await cities.refetch()).data ?? [];
+      const match = matchCity(place.names, all);
+      if (!match) {
+        toast.info(`No BaRbaR salons in ${place.names[0] ?? "your area"} yet. Showing top-rated salons instead.`);
+        return;
+      }
+      setNear({ city: match, ...(place.area ? { area: place.area } : {}) });
+      toast.success(`Showing salons in ${match}${place.area ? ` near ${place.area}` : ""}`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not find your location.");
+    } finally {
+      setLocating(false);
+    }
+  };
   const byCity = useQuery({ ...salonSearchQuery({ city: city ?? "" }), enabled: !!city });
   const featured = useQuery({ ...featuredSalonsQuery(), enabled: !city });
   const nearby = city ? byCity : featured;
+  const nearbySalons = [...(nearby.data ?? [])].sort((a, b) => {
+    if (!near?.area) return 0;
+    const t = near.area.toLowerCase();
+    return Number(b.area.toLowerCase().includes(t)) - Number(a.area.toLowerCase().includes(t));
+  });
 
   const now = Date.now();
   const upcoming = (bookings.data ?? [])
@@ -85,14 +120,9 @@ function HomePage() {
         <Button variant="hero" size="lg" type="submit">Search</Button>
       </form>
 
-      {(hasRole("salon_owner") || hasRole("admin")) && (
-        <div className="mt-6 flex flex-wrap gap-2">
-          {hasRole("salon_owner") && (
-            <Button asChild variant="goldOutline"><Link to="/owner"><Store /> Salon dashboard</Link></Button>
-          )}
-          {hasRole("admin") && (
-            <Button asChild variant="goldOutline"><Link to="/admin"><Shield /> Admin dashboard</Link></Button>
-          )}
+      {hasRole("salon_owner") && (
+        <div className="mt-6">
+          <Button asChild variant="goldOutline"><Link to="/owner"><Store /> Salon dashboard</Link></Button>
         </div>
       )}
 
@@ -145,10 +175,17 @@ function HomePage() {
 
       <section className="mt-12" aria-labelledby="nearby">
         <div className="mb-4 flex items-center justify-between">
-          <h2 id="nearby" className="font-display text-2xl font-bold">{city ? `Salons in ${city}` : "Top-rated salons"}</h2>
-          {!city && (
-            <Link to="/profile" className="text-sm text-primary hover:underline">Set your city</Link>
-          )}
+          <h2 id="nearby" className="font-display text-2xl font-bold">
+            {near ? `Salons near you in ${near.city}` : city ? `Salons in ${city}` : "Top-rated salons"}
+          </h2>
+          <div className="flex items-center gap-3">
+            <Button variant="goldOutline" size="sm" onClick={() => void findNearby()} disabled={locating}>
+              <LocateFixed /> {locating ? "Finding…" : "Near me"}
+            </Button>
+            {!city && (
+              <Link to="/profile" className="text-sm text-primary hover:underline">Set your city</Link>
+            )}
+          </div>
         </div>
         {nearby.isLoading ? (
           <CardGridSkeleton count={3} />
@@ -162,7 +199,7 @@ function HomePage() {
           />
         ) : (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {nearby.data.slice(0, 6).map((s) => <SalonCard key={s.id} salon={s} />)}
+            {nearbySalons.slice(0, 9).map((s) => <SalonCard key={s.id} salon={s} />)}
           </div>
         )}
       </section>

@@ -14,6 +14,7 @@ import { SlotPicker } from "@/components/booking/slot-picker";
 import { salonBySlugQuery } from "@/lib/queries";
 import { formatDuration, formatINR, formatLongDate, formatTime, initials, istDateString, addDaysToDateString, weekdayOfDateString } from "@/lib/format";
 import { errorMessage } from "@/lib/errors";
+import { PhoneGate } from "@/components/phone-gate";
 
 export const Route = createFileRoute("/_authenticated/book/$slug")({
   validateSearch: (s: Record<string, unknown>): { serviceId?: string | undefined } => ({
@@ -27,7 +28,11 @@ export const Route = createFileRoute("/_authenticated/book/$slug")({
       { property: "og:description", content: "Pick a service, stylist and time slot to book your salon appointment." },
     ],
   }),
-  component: BookPage,
+  component: () => (
+    <PhoneGate>
+      <BookPage />
+    </PhoneGate>
+  ),
 });
 
 function BookPage() {
