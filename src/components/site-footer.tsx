@@ -1,7 +1,9 @@
 import { Link } from "@tanstack/react-router";
 import { Brand } from "@/components/brand";
+import { useAppSettings } from "@/lib/app-settings";
 
 export function SiteFooter() {
+  const { settings } = useAppSettings();
   return (
     <footer className="mt-20 border-t border-border">
       <div className="container-page grid gap-8 py-10 sm:grid-cols-3">
@@ -21,12 +23,16 @@ export function SiteFooter() {
         <div className="text-sm text-muted-foreground">
           <p className="font-semibold text-foreground">About this preview</p>
           <p className="mt-2">
-            Listings marked “Demo listing” are sample data, not real businesses. Payment is at the salon; online
-            payments are coming soon.
+            Listings marked “Demo listing” are sample data, not real businesses. Pay at the salon after your service.
           </p>
         </div>
       </div>
       <div className="border-t border-border py-4 text-center text-xs text-muted-foreground">
+        {(settings.support.email || settings.support.phone) && (
+          <p className="mb-1">
+            Support: {[settings.support.email, settings.support.phone].filter(Boolean).join(" · ")}
+          </p>
+        )}
         © {new Date().getFullYear()} BaRbaR. Made for India.
       </div>
     </footer>

@@ -7,6 +7,7 @@ import { firebasePhoneEnabled } from "@/integrations/firebase/phone";
 import { Button } from "@/components/ui/button";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { ErrorState, ListSkeleton } from "@/components/states";
+import { LiveControls } from "@/components/backend/live-controls";
 import { verifyAdminAccess } from "@/lib/admin.functions";
 import { backendHealth } from "@/lib/backend.functions";
 import { dataIssues, signupSeries } from "@/lib/backend-checks";
@@ -79,6 +80,10 @@ function BackendPage() {
         <Button variant="outline" size="sm" onClick={() => { void health.refetch(); void users.refetch(); void checks.refetch(); }}>
           <RefreshCw /> Refresh
         </Button>
+      </div>
+
+      <div className="mt-8">
+        <LiveControls />
       </div>
 
       <section className="mt-8" aria-labelledby="health">

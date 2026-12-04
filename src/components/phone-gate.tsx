@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ListSkeleton } from "@/components/states";
+import { useAppSettings } from "@/lib/app-settings";
 import { useAuth } from "@/lib/auth";
 import { errorMessage } from "@/lib/errors";
 import { normalizeIndianPhone } from "@/lib/otp";
@@ -22,9 +23,10 @@ import { linkVerifiedPhone } from "@/lib/phone-auth.functions";
 export function usePhoneVerified(): { required: boolean; verified: boolean; loading: boolean } {
   const { user, loading, hasRole, rolesLoading } = useAuth();
   const staff = hasRole("salon_owner") || hasRole("admin");
+  const { settings } = useAppSettings();
   const verified = typeof user?.app_metadata?.["phone_verified"] === "string";
-  // The check switches on automatically once Firebase SMS is configured.
-  return { required: firebasePhoneEnabled && !staff, verified, loading: loading || rolesLoading };
+  // On when Firebase SMS is configured and the backend dashboard switch is on.
+  return { required: firebasePhoneEnabled && settings.features.requirePhoneOtp && !staff, verified, loading: loading || rolesLoading };
 }
 
 /**
