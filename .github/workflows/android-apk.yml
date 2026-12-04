@@ -1,4 +1,4 @@
-name: Build BaRbaR Role APKs
+name: Build BaRbaR Android apps
 
 on:
   workflow_dispatch:
@@ -27,12 +27,6 @@ jobs:
           - role: salon
             label: Salon
             artifact: BaRbaR-Salon-APK
-          - role: admin
-            label: Admin
-            artifact: BaRbaR-Admin-APK
-          - role: backend
-            label: Backend
-            artifact: BaRbaR-Backend-APK
     env:
       BARBAR_APP_ROLE: ${{ matrix.role }}
     steps:
@@ -93,3 +87,44 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+      # Play Store release: runs only when the upload key is stored as repository secrets
+      # (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD).
+      - name: Check for Play Store signing key
+        id: signing
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: echo "present=$([ -n "$KEYSTORE" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+      - name: Set release version
+        if: steps.signing.outputs.present == 'true'
+        working-directory: android
+        run: |
+          sed -i -E "s/versionCode [0-9]+/versionCode ${{ github.run_number }}/; s/versionName \"[^\"]*\"/versionName \"1.0.${{ github.run_number }}\"/" app/build.gradle
+          grep -E "versionCode|versionName" app/build.gradle
+
+      - name: Build and sign release bundle (AAB)
+        if: steps.signing.outputs.present == 'true'
+        working-directory: android
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          ./gradlew bundleRelease
+          echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          jarsigner -keystore "$RUNNER_TEMP/upload.jks" -storepass "$STORE_PASS" -keypass "$KEY_PASS" \
+            -sigalg SHA256withRSA -digestalg SHA-256 \
+            app/build/outputs/bundle/release/app-release.aab "$KEY_ALIAS"
+          rm -f "$RUNNER_TEMP/upload.jks"
+          mv app/build/outputs/bundle/release/app-release.aab "app/build/outputs/bundle/release/${{ matrix.artifact }}.aab"
+
+      - name: Upload release bundle
+        if: steps.signing.outputs.present == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}-PlayStore-AAB
+          path: android/app/build/outputs/bundle/release/${{ matrix.artifact }}.aab
+          if-no-files-found: error
+          retention-days: 30
