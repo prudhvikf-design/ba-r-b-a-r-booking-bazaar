@@ -20,7 +20,7 @@ const appProfiles = {
   backend: {
     appId: "com.barbar.bookingbazaar.backend",
     appName: "BaRbaR Backend",
-    startPath: "/admin",
+    startPath: "/backend",
   },
 } as const;
 

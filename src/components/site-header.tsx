@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { CalendarDays, LayoutDashboard, LogOut, Menu, Search, Shield, Store, User } from "lucide-react";
+import { CalendarDays, LayoutDashboard, LogOut, Menu, Search, Server, Shield, Store, User } from "lucide-react";
 import { Brand } from "@/components/brand";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -16,7 +16,7 @@ import { useAuth } from "@/lib/auth";
 import { initials } from "@/lib/format";
 import { displayContact } from "@/lib/otp";
 
-type NavItem = { to: "/salons" | "/home" | "/bookings" | "/owner" | "/admin" | "/profile"; label: string; icon: typeof Search };
+type NavItem = { to: "/salons" | "/home" | "/bookings" | "/owner" | "/admin" | "/backend" | "/profile"; label: string; icon: typeof Search };
 
 export function SiteHeader() {
   const { user, loading, hasRole, signOut } = useAuth();
@@ -29,6 +29,7 @@ export function SiteHeader() {
     items.push({ to: "/bookings", label: "My bookings", icon: CalendarDays });
     items.push({ to: "/owner", label: hasRole("salon_owner") ? "My salon" : "List your salon", icon: Store });
     if (hasRole("admin")) items.push({ to: "/admin", label: "Admin", icon: Shield });
+    if (hasRole("admin")) items.push({ to: "/backend", label: "Backend", icon: Server });
   }
 
   const name = (user?.user_metadata?.["full_name"] as string | undefined) ?? displayContact(user?.email);
