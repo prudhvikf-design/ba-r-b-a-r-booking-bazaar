@@ -24,9 +24,19 @@ jobs:
           - role: customer
             label: Customer
             artifact: BaRbaR-Customer-APK
+            store: true
           - role: salon
             label: Salon
             artifact: BaRbaR-Salon-APK
+            store: true
+          - role: admin
+            label: Admin
+            artifact: BaRbaR-Admin-APK
+            store: false
+          - role: backend
+            label: Backend
+            artifact: BaRbaR-Backend-APK
+            store: false
     env:
       BARBAR_APP_ROLE: ${{ matrix.role }}
     steps:
@@ -94,7 +104,8 @@ jobs:
         id: signing
         env:
           KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-        run: echo "present=$([ -n "$KEYSTORE" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          STORE: ${{ matrix.store }}
+        run: echo "present=$([ -n "$KEYSTORE" ] && [ "$STORE" = "true" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
 
       - name: Set release version
         if: steps.signing.outputs.present == 'true'
@@ -149,6 +160,8 @@ jobs:
           mkdir -p release
           cp dist/BaRbaR-Customer-APK/app-debug.apk release/BaRbaR-Customer.apk
           cp dist/BaRbaR-Salon-APK/app-debug.apk release/BaRbaR-Salon-Owner.apk
+          cp dist/BaRbaR-Admin-APK/app-debug.apk release/BaRbaR-Admin.apk
+          cp dist/BaRbaR-Backend-APK/app-debug.apk release/BaRbaR-Backend.apk
           ls -la release
       - name: Create release
         uses: softprops/action-gh-release@v2
@@ -161,5 +174,6 @@ jobs:
             Install on an Android phone: download the APK, open it, and allow installing from this source when asked.
             - BaRbaR-Customer.apk: for customers
             - BaRbaR-Salon-Owner.apk: for salon owners
-            Both apps open the live BaRbaR website and need internet. Admin and backend dashboards are on the website at /admin/login.
+            - BaRbaR-Admin.apk and BaRbaR-Backend.apk: for BaRbaR admins only; they ask for the admin sign-in. Share these only with your team.
+            All apps open the live BaRbaR website and need internet.
           files: release/*.apk
