@@ -20,6 +20,9 @@ import { formatDuration, formatINR } from "@/lib/format";
 import { errorMessage } from "@/lib/errors";
 import type { AppRole, SalonStatus } from "@/lib/types";
 import { displayContact } from "@/lib/otp";
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
+import { salonInsights } from "@/lib/salon-insights";
 
 type Overview = {
   customers: number; salons: number; salons_pending: number; services: number; staff: number;
@@ -49,6 +52,7 @@ export function AdminOverview() {
     { label: "Booked value", value: formatINR(o.booked_value_paise), icon: IndianRupee },
   ];
   return (
+    <div className="space-y-8">
     <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
       {cards.map((c) => (
         <div key={c.label} className={`rounded-xl border p-4 ${c.highlight ? "border-warning/50 bg-warning/10" : "border-border bg-card"}`}>
@@ -57,6 +61,69 @@ export function AdminOverview() {
           <p className="text-xs text-muted-foreground">{c.label}</p>
         </div>
       ))}
+    </div>
+    <AdminTrends />
+    </div>
+  );
+}
+
+const adminBookingsQuery = {
+  queryKey: ["admin", "bookings"],
+  queryFn: async () => {
+    const { data, error } = await supabase
+      .from("bookings")
+      .select("id, start_at, end_at, status, service_name, price_paise, notes, staff(name), profiles(full_name, phone), salons(name)")
+      .order("start_at", { ascending: false })
+      .limit(500);
+    if (error) throw error;
+    return (data ?? []) as ManagedBooking[];
+  },
+};
+
+/** Platform-wide trends from the latest 500 bookings. */
+function AdminTrends() {
+  const q = useQuery(adminBookingsQuery);
+  if (q.isLoading) return <ListSkeleton rows={2} />;
+  if (q.isError) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
+  const rows = q.data ?? [];
+  if (!rows.length) return null;
+  const s = salonInsights(rows);
+  const series = s.daily.map((d) => ({
+    day: new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${d.date}T00:00:00Z`)),
+    bookings: d.bookings,
+  }));
+  const bySalon = new Map<string, number>();
+  for (const b of rows) if (b.status !== "cancelled" && b.salons?.name) bySalon.set(b.salons.name, (bySalon.get(b.salons.name) ?? 0) + 1);
+  const topSalons = [...bySalon.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
+  return (
+    <div className="grid gap-4 lg:grid-cols-3">
+      <section className="rounded-xl border border-border bg-card p-4 lg:col-span-2" aria-labelledby="admin-trend">
+        <h3 id="admin-trend" className="font-semibold">Bookings, last 30 days</h3>
+        <p className="mb-4 text-xs text-muted-foreground">
+          Excludes cancellations · no-show rate {Math.round(s.noShowRate * 100)}% · cancellation rate {Math.round(s.cancelRate * 100)}%
+        </p>
+        <ChartContainer config={{ bookings: { label: "Bookings", color: "var(--primary)" } } satisfies ChartConfig} className="h-52 w-full">
+          <BarChart data={series} margin={{ left: 0, right: 8 }}>
+            <CartesianGrid vertical={false} />
+            <XAxis dataKey="day" tickLine={false} axisLine={false} interval="preserveStartEnd" minTickGap={24} />
+            <YAxis tickLine={false} axisLine={false} width={32} allowDecimals={false} />
+            <ChartTooltip content={<ChartTooltipContent />} />
+            <Bar dataKey="bookings" fill="var(--color-bookings)" radius={[4, 4, 0, 0]} />
+          </BarChart>
+        </ChartContainer>
+      </section>
+      <section className="rounded-xl border border-border bg-card p-4" aria-labelledby="admin-top-salons">
+        <h3 id="admin-top-salons" className="mb-3 font-semibold">Most booked salons</h3>
+        <ol className="space-y-2 text-sm">
+          {topSalons.map(([name, count], i) => (
+            <li key={name} className="flex justify-between gap-3">
+              <span className="truncate"><span className="mr-2 text-muted-foreground">{i + 1}.</span>{name}</span>
+              <span className="shrink-0 text-muted-foreground">{count}</span>
+            </li>
+          ))}
+        </ol>
+        <p className="mt-4 text-xs text-muted-foreground">Top services: {s.topServices.slice(0, 3).map((x) => x.name).join(", ") || "none completed yet"}</p>
+      </section>
     </div>
   );
 }
@@ -305,18 +372,7 @@ export function AdminStaff() {
 }
 
 export function AdminBookings() {
-  const q = useQuery({
-    queryKey: ["admin", "bookings"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("bookings")
-        .select("id, start_at, end_at, status, service_name, price_paise, notes, staff(name), profiles(full_name, phone), salons(name)")
-        .order("start_at", { ascending: false })
-        .limit(500);
-      if (error) throw error;
-      return (data ?? []) as ManagedBooking[];
-    },
-  });
+  const q = useQuery(adminBookingsQuery);
   if (q.isLoading) return <ListSkeleton />;
   if (q.isError) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
   return <ManageBookings rows={q.data ?? []} showSalon />;
