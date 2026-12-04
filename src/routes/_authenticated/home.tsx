@@ -1,13 +1,15 @@
 import { useState, type FormEvent } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { CalendarDays, Search, Store, Shield } from "lucide-react";
+import { CalendarDays, CheckCircle2, Heart, Repeat, Search, Store, Shield, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SalonCard } from "@/components/salon-card";
 import { BookingRow } from "@/components/booking/booking-row";
 import { CardGridSkeleton, EmptyState, ErrorState, ListSkeleton } from "@/components/states";
 import { useAuth } from "@/lib/auth";
+import { customerStats, timeUntil } from "@/lib/customer-stats";
+import { formatINR } from "@/lib/format";
 import { featuredSalonsQuery, myBookingsQuery, myProfileQuery, salonSearchQuery } from "@/lib/queries";
 
 export const Route = createFileRoute("/_authenticated/home")({
@@ -40,6 +42,9 @@ function HomePage() {
     .sort((a, b) => a.start_at.localeCompare(b.start_at))
     .slice(0, 3);
 
+  const stats = customerStats(bookings.data ?? [], now);
+  const next = upcoming[0];
+
   const firstName = (profile.data?.full_name || "").split(" ")[0];
 
   const onSearch = (e: FormEvent) => {
@@ -52,7 +57,25 @@ function HomePage() {
       <h1 className="font-display text-4xl font-bold">
         {firstName ? <>Namaste, <span className="text-gold-gradient">{firstName}</span></> : "Welcome to BaRbaR"}
       </h1>
-      <p className="mt-1 text-muted-foreground">Ready for a fresh look?</p>
+      <p className="mt-1 text-muted-foreground">
+        {next ? (
+          <>
+            Your next visit is <span className="font-semibold text-foreground">{timeUntil(next.start_at, now)}</span> at{" "}
+            {next.salons?.name ?? "the salon"}.
+          </>
+        ) : (
+          "Ready for a fresh look?"
+        )}
+      </p>
+
+      {bookings.data && (
+        <dl className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Your activity">
+          <StatTile icon={<CalendarDays className="size-4" />} label="Upcoming" value={String(stats.upcoming)} />
+          <StatTile icon={<CheckCircle2 className="size-4" />} label="Completed visits" value={String(stats.completed)} />
+          <StatTile icon={<Wallet className="size-4" />} label="Spent at salons" value={formatINR(stats.spentPaise)} />
+          <StatTile icon={<Heart className="size-4" />} label="Favourite salon" value={stats.favourite?.name ?? "Not yet"} small />
+        </dl>
+      )}
 
       <form onSubmit={onSearch} role="search" className="mt-6 flex max-w-xl gap-2">
         <div className="relative flex-1">
@@ -93,6 +116,33 @@ function HomePage() {
         )}
       </section>
 
+      {stats.recentSalons.length > 0 && (
+        <section className="mt-12" aria-labelledby="book-again">
+          <h2 id="book-again" className="mb-4 font-display text-2xl font-bold">Book again</h2>
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {stats.recentSalons.slice(0, 3).map((r) => (
+              <li key={r.id}>
+                <Link
+                  to="/salons/$slug"
+                  params={{ slug: r.slug }}
+                  className="flex items-center gap-3 rounded-xl border border-border bg-card p-4 transition hover:border-primary/50"
+                >
+                  <span className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-primary">
+                    <Repeat className="size-4" aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block truncate font-semibold">{r.name}</span>
+                    <span className="block truncate text-sm text-muted-foreground">
+                      {r.lastService} · {r.visits} visit{r.visits === 1 ? "" : "s"}
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <section className="mt-12" aria-labelledby="nearby">
         <div className="mb-4 flex items-center justify-between">
           <h2 id="nearby" className="font-display text-2xl font-bold">{city ? `Salons in ${city}` : "Top-rated salons"}</h2>
@@ -116,6 +166,17 @@ function HomePage() {
           </div>
         )}
       </section>
+    </div>
+  );
+}
+
+function StatTile({ icon, label, value, small }: { icon: React.ReactNode; label: string; value: string; small?: boolean }) {
+  return (
+    <div className="rounded-xl border border-border bg-card p-4">
+      <dt className="flex items-center gap-1.5 text-xs uppercase tracking-wider text-muted-foreground">
+        <span className="text-primary" aria-hidden="true">{icon}</span> {label}
+      </dt>
+      <dd className={`mt-1 truncate font-display font-bold ${small ? "text-lg" : "text-2xl"}`}>{value}</dd>
     </div>
   );
 }
