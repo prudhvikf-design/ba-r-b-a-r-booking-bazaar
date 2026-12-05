@@ -14,6 +14,7 @@ import { useAuth } from "@/lib/auth";
 import { myProfileQuery } from "@/lib/queries";
 import { CITIES } from "@/lib/types";
 import { errorMessage } from "@/lib/errors";
+import { displayContact } from "@/lib/otp";
 
 export const Route = createFileRoute("/_authenticated/profile")({
   head: () => ({
@@ -78,7 +79,7 @@ function ProfilePage() {
 
   return (
     <div className="container-page max-w-xl py-8">
-      <PageHeader title="Your profile" description={user?.email ?? ""} />
+      <PageHeader title="Your profile" description={displayContact(user?.email)} />
       <div className="mb-6 flex flex-wrap gap-2">
         {roles.map((r) => <Badge key={r} variant="gold">{ROLE_LABEL[r]}</Badge>)}
       </div>

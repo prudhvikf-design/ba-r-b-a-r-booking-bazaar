@@ -1,8 +1,12 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { Button } from "@/components/ui/button";
 import {
+  BadgeCheck,
+  Briefcase,
   CalendarDays,
   LayoutDashboard,
   Scissors,
+  Server,
   Shield,
   Store,
   Users,
@@ -11,7 +15,9 @@ import {
 import { verifyAdminAccess } from "@/lib/admin.functions";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
+  AdminApprovals,
   AdminBookings,
+  AdminOwners,
   AdminOverview,
   AdminSalons,
   AdminServices,
@@ -48,14 +54,27 @@ function AdminPage() {
       <p className="flex items-center gap-2 text-sm text-primary">
         <Shield className="size-4" aria-hidden="true" /> Admin
       </p>
-      <h1 className="mt-1 font-display text-3xl font-bold sm:text-4xl">Control room</h1>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <h1 className="mt-1 font-display text-3xl font-bold sm:text-4xl">Control room</h1>
+        <Button asChild variant="outline" size="sm">
+          <Link to="/backend">
+            <Server /> Backend dashboard
+          </Link>
+        </Button>
+      </div>
       <Tabs defaultValue="overview" className="mt-6">
         <TabsList className="mb-6 flex h-auto w-full flex-wrap justify-start gap-1 bg-muted p-1 sm:w-auto">
           <TabsTrigger value="overview">
             <LayoutDashboard className="size-4" /> Overview
           </TabsTrigger>
+          <TabsTrigger value="approvals">
+            <BadgeCheck className="size-4" /> Approvals
+          </TabsTrigger>
           <TabsTrigger value="users">
             <Users className="size-4" /> Customers
+          </TabsTrigger>
+          <TabsTrigger value="owners">
+            <Briefcase className="size-4" /> Salon owners
           </TabsTrigger>
           <TabsTrigger value="salons">
             <Store className="size-4" /> Salons
@@ -72,6 +91,12 @@ function AdminPage() {
         </TabsList>
         <TabsContent value="overview">
           <AdminOverview />
+        </TabsContent>
+        <TabsContent value="approvals">
+          <AdminApprovals />
+        </TabsContent>
+        <TabsContent value="owners">
+          <AdminOwners />
         </TabsContent>
         <TabsContent value="users">
           <AdminUsers />

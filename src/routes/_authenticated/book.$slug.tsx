@@ -14,6 +14,8 @@ import { SlotPicker } from "@/components/booking/slot-picker";
 import { salonBySlugQuery } from "@/lib/queries";
 import { formatDuration, formatINR, formatLongDate, formatTime, initials, istDateString, addDaysToDateString, weekdayOfDateString } from "@/lib/format";
 import { errorMessage } from "@/lib/errors";
+import { PhoneGate } from "@/components/phone-gate";
+import { useAppSettings } from "@/lib/app-settings";
 
 export const Route = createFileRoute("/_authenticated/book/$slug")({
   validateSearch: (s: Record<string, unknown>): { serviceId?: string | undefined } => ({
@@ -27,10 +29,15 @@ export const Route = createFileRoute("/_authenticated/book/$slug")({
       { property: "og:description", content: "Pick a service, stylist and time slot to book your salon appointment." },
     ],
   }),
-  component: BookPage,
+  component: () => (
+    <PhoneGate>
+      <BookPage />
+    </PhoneGate>
+  ),
 });
 
 function BookPage() {
+  const { settings } = useAppSettings();
   const { slug } = Route.useParams();
   const search = Route.useSearch();
   const navigate = useNavigate();
@@ -95,7 +102,7 @@ function BookPage() {
     );
   }
 
-  const canBook = !salon.is_demo && !!service && !!slot && notes.length <= 500;
+  const canBook = settings.features.bookingsOpen && !salon.is_demo && !!service && !!slot && notes.length <= 500;
 
   return (
     <div className="container-page py-6 pb-32 lg:pb-10">
@@ -188,6 +195,11 @@ function BookPage() {
             <p className="mt-3 text-xs text-muted-foreground">
               No payment needed now. The salon will confirm your request. Online payments are coming soon.
             </p>
+            {!settings.features.bookingsOpen && (
+              <p className="mt-3 rounded-md border border-warning/50 bg-warning/10 px-3 py-2 text-sm" role="status">
+                New bookings are paused for a short while. Please try again later.
+              </p>
+            )}
             <Button variant="hero" size="xl" className="mt-5 hidden w-full lg:inline-flex" disabled={!canBook || book.isPending} onClick={() => book.mutate()}>
               {salon.is_demo ? "Demo — booking disabled" : book.isPending ? "Booking…" : "Confirm booking"}
             </Button>

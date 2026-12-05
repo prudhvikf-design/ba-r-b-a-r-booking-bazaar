@@ -9,6 +9,7 @@ import { EmptyState, ErrorState } from "@/components/states";
 import { salonBySlugQuery } from "@/lib/queries";
 import { formatClock, formatDuration, formatINR, initials, WEEKDAYS, istDateString, weekdayOfDateString } from "@/lib/format";
 import { resolveCover } from "@/lib/salon-images";
+import { PhoneGate } from "@/components/phone-gate";
 
 export const Route = createFileRoute("/salons/$slug")({
   head: () => ({
@@ -19,7 +20,11 @@ export const Route = createFileRoute("/salons/$slug")({
       { property: "og:description", content: "See services, prices, stylists and opening hours, then book your slot." },
     ],
   }),
-  component: SalonDetailPage,
+  component: () => (
+    <PhoneGate>
+      <SalonDetailPage />
+    </PhoneGate>
+  ),
 });
 
 function SalonDetailPage() {

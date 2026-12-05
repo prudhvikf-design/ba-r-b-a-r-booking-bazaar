@@ -16,6 +16,7 @@ import { AuthProvider } from "@/lib/auth";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { Toaster } from "@/components/ui/sonner";
+import { LiveAnnouncement, MaintenanceGate } from "@/components/live-settings";
 
 function NotFoundComponent() {
   return (
@@ -138,9 +139,12 @@ function RootComponent() {
           Skip to content
         </a>
         <div className="flex min-h-screen flex-col">
+          <LiveAnnouncement />
           <SiteHeader />
           <main id="main" className="flex-1">
-            <Outlet />
+            <MaintenanceGate>
+              <Outlet />
+            </MaintenanceGate>
           </main>
           <SiteFooter />
         </div>

@@ -1,4 +1,4 @@
-name: Build BaRbaR Role APKs
+name: Build BaRbaR Android apps
 
 on:
   workflow_dispatch:
@@ -24,15 +24,19 @@ jobs:
           - role: customer
             label: Customer
             artifact: BaRbaR-Customer-APK
+            store: true
           - role: salon
             label: Salon
             artifact: BaRbaR-Salon-APK
+            store: true
           - role: admin
             label: Admin
             artifact: BaRbaR-Admin-APK
+            store: false
           - role: backend
             label: Backend
             artifact: BaRbaR-Backend-APK
+            store: false
     env:
       BARBAR_APP_ROLE: ${{ matrix.role }}
     steps:
@@ -93,3 +97,83 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+      # Play Store release: runs only when the upload key is stored as repository secrets
+      # (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD).
+      - name: Check for Play Store signing key
+        id: signing
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE: ${{ matrix.store }}
+        run: echo "present=$([ -n "$KEYSTORE" ] && [ "$STORE" = "true" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+      - name: Set release version
+        if: steps.signing.outputs.present == 'true'
+        working-directory: android
+        run: |
+          sed -i -E "s/versionCode [0-9]+/versionCode ${{ github.run_number }}/; s/versionName \"[^\"]*\"/versionName \"1.0.${{ github.run_number }}\"/" app/build.gradle
+          grep -E "versionCode|versionName" app/build.gradle
+
+      - name: Build and sign release bundle (AAB)
+        if: steps.signing.outputs.present == 'true'
+        working-directory: android
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          ./gradlew bundleRelease
+          echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          jarsigner -keystore "$RUNNER_TEMP/upload.jks" -storepass "$STORE_PASS" -keypass "$KEY_PASS" \
+            -sigalg SHA256withRSA -digestalg SHA-256 \
+            app/build/outputs/bundle/release/app-release.aab "$KEY_ALIAS"
+          rm -f "$RUNNER_TEMP/upload.jks"
+          mv app/build/outputs/bundle/release/app-release.aab "app/build/outputs/bundle/release/${{ matrix.artifact }}.aab"
+
+      - name: Upload release bundle
+        if: steps.signing.outputs.present == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}-PlayStore-AAB
+          path: android/app/build/outputs/bundle/release/${{ matrix.artifact }}.aab
+          if-no-files-found: error
+          retention-days: 30
+
+  # Manual runs also publish the APKs as a GitHub Release, so they can be downloaded
+  # directly from the repository's Releases page (no zip, no Actions page).
+  publish-release:
+    name: Publish downloadable APKs
+    needs: build-android
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download built APKs
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          pattern: BaRbaR-*-APK
+      - name: Name the files
+        run: |
+          mkdir -p release
+          cp dist/BaRbaR-Customer-APK/app-debug.apk release/BaRbaR-Customer.apk
+          cp dist/BaRbaR-Salon-APK/app-debug.apk release/BaRbaR-Salon-Owner.apk
+          cp dist/BaRbaR-Admin-APK/app-debug.apk release/BaRbaR-Admin.apk
+          cp dist/BaRbaR-Backend-APK/app-debug.apk release/BaRbaR-Backend.apk
+          ls -la release
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-v1.0.${{ github.run_number }}
+          name: BaRbaR Android apps 1.0.${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          prerelease: true
+          body: |
+            Install on an Android phone: download the APK, open it, and allow installing from this source when asked.
+            - BaRbaR-Customer.apk: for customers
+            - BaRbaR-Salon-Owner.apk: for salon owners
+            - BaRbaR-Admin.apk and BaRbaR-Backend.apk: for BaRbaR admins only; they ask for the admin sign-in. Share these only with your team.
+            All apps open the live BaRbaR website and need internet.
+          files: release/*.apk

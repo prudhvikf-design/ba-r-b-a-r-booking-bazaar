@@ -1,6 +1,7 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 
 const role = process.env.BARBAR_APP_ROLE ?? "customer";
+// Public store apps: customer and salon. Admin and backend apps are private downloads.
 const appProfiles = {
   customer: {
     appId: "com.barbar.bookingbazaar.customer",
@@ -12,6 +13,8 @@ const appProfiles = {
     appName: "BaRbaR Salon",
     startPath: "/owner",
   },
+  // Staff apps: downloaded directly, never published on the Play Store.
+  // Both open the admin sign-in; the server checks the admin role.
   admin: {
     appId: "com.barbar.bookingbazaar.admin",
     appName: "BaRbaR Admin",
@@ -20,7 +23,7 @@ const appProfiles = {
   backend: {
     appId: "com.barbar.bookingbazaar.backend",
     appName: "BaRbaR Backend",
-    startPath: "/admin",
+    startPath: "/backend",
   },
 } as const;
 

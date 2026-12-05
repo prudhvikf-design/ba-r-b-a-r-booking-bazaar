@@ -16,9 +16,13 @@ import { DemoBadge, SalonStatusBadge } from "@/components/status-badge";
 import { EmptyState, ErrorState, ListSkeleton } from "@/components/states";
 import { ManageBookings, type ManagedBooking } from "@/components/booking/manage-bookings";
 import { useAuth } from "@/lib/auth";
-import { formatDuration, formatINR } from "@/lib/format";
+import { formatDateTime, formatDuration, formatINR } from "@/lib/format";
 import { errorMessage } from "@/lib/errors";
 import type { AppRole, SalonStatus } from "@/lib/types";
+import { displayContact } from "@/lib/otp";
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
+import { salonInsights } from "@/lib/salon-insights";
 
 type Overview = {
   customers: number; salons: number; salons_pending: number; services: number; staff: number;
@@ -48,6 +52,7 @@ export function AdminOverview() {
     { label: "Booked value", value: formatINR(o.booked_value_paise), icon: IndianRupee },
   ];
   return (
+    <div className="space-y-8">
     <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
       {cards.map((c) => (
         <div key={c.label} className={`rounded-xl border p-4 ${c.highlight ? "border-warning/50 bg-warning/10" : "border-border bg-card"}`}>
@@ -56,6 +61,69 @@ export function AdminOverview() {
           <p className="text-xs text-muted-foreground">{c.label}</p>
         </div>
       ))}
+    </div>
+    <AdminTrends />
+    </div>
+  );
+}
+
+const adminBookingsQuery = {
+  queryKey: ["admin", "bookings"],
+  queryFn: async () => {
+    const { data, error } = await supabase
+      .from("bookings")
+      .select("id, start_at, end_at, status, service_name, price_paise, notes, staff(name), profiles(full_name, phone), salons(name)")
+      .order("start_at", { ascending: false })
+      .limit(500);
+    if (error) throw error;
+    return (data ?? []) as ManagedBooking[];
+  },
+};
+
+/** Platform-wide trends from the latest 500 bookings. */
+function AdminTrends() {
+  const q = useQuery(adminBookingsQuery);
+  if (q.isLoading) return <ListSkeleton rows={2} />;
+  if (q.isError) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
+  const rows = q.data ?? [];
+  if (!rows.length) return null;
+  const s = salonInsights(rows);
+  const series = s.daily.map((d) => ({
+    day: new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${d.date}T00:00:00Z`)),
+    bookings: d.bookings,
+  }));
+  const bySalon = new Map<string, number>();
+  for (const b of rows) if (b.status !== "cancelled" && b.salons?.name) bySalon.set(b.salons.name, (bySalon.get(b.salons.name) ?? 0) + 1);
+  const topSalons = [...bySalon.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
+  return (
+    <div className="grid gap-4 lg:grid-cols-3">
+      <section className="rounded-xl border border-border bg-card p-4 lg:col-span-2" aria-labelledby="admin-trend">
+        <h3 id="admin-trend" className="font-semibold">Bookings, last 30 days</h3>
+        <p className="mb-4 text-xs text-muted-foreground">
+          Excludes cancellations · no-show rate {Math.round(s.noShowRate * 100)}% · cancellation rate {Math.round(s.cancelRate * 100)}%
+        </p>
+        <ChartContainer config={{ bookings: { label: "Bookings", color: "var(--primary)" } } satisfies ChartConfig} className="h-52 w-full">
+          <BarChart data={series} margin={{ left: 0, right: 8 }}>
+            <CartesianGrid vertical={false} />
+            <XAxis dataKey="day" tickLine={false} axisLine={false} interval="preserveStartEnd" minTickGap={24} />
+            <YAxis tickLine={false} axisLine={false} width={32} allowDecimals={false} />
+            <ChartTooltip content={<ChartTooltipContent />} />
+            <Bar dataKey="bookings" fill="var(--color-bookings)" radius={[4, 4, 0, 0]} />
+          </BarChart>
+        </ChartContainer>
+      </section>
+      <section className="rounded-xl border border-border bg-card p-4" aria-labelledby="admin-top-salons">
+        <h3 id="admin-top-salons" className="mb-3 font-semibold">Most booked salons</h3>
+        <ol className="space-y-2 text-sm">
+          {topSalons.map(([name, count], i) => (
+            <li key={name} className="flex justify-between gap-3">
+              <span className="truncate"><span className="mr-2 text-muted-foreground">{i + 1}.</span>{name}</span>
+              <span className="shrink-0 text-muted-foreground">{count}</span>
+            </li>
+          ))}
+        </ol>
+        <p className="mt-4 text-xs text-muted-foreground">Top services: {s.topServices.slice(0, 3).map((x) => x.name).join(", ") || "none completed yet"}</p>
+      </section>
     </div>
   );
 }
@@ -96,10 +164,10 @@ export function AdminUsers() {
             <li key={u.id} className="flex flex-wrap items-center gap-3 p-4">
               <div className="min-w-0 flex-1">
                 <p className="font-medium">{u.full_name || "—"} {u.id === user?.id && <span className="text-xs text-muted-foreground">(you)</span>}</p>
-                <p className="truncate text-sm text-muted-foreground">{u.email}{u.phone ? ` · ${u.phone}` : ""}{u.city ? ` · ${u.city}` : ""}</p>
+                <p className="truncate text-sm text-muted-foreground">{displayContact(u.email)}{u.phone && !u.email?.endsWith(".invalid") ? ` · ${u.phone}` : ""}{u.city ? ` · ${u.city}` : ""}</p>
                 <div className="mt-1 flex flex-wrap items-center gap-1">
                   {u.roles.map((r) => <Badge key={r} variant={r === "admin" ? "gold" : "muted"}>{ROLE_LABEL[r]}</Badge>)}
-                  <span className="text-xs text-muted-foreground">{u.booking_count} bookings</span>
+                  <span className="text-xs text-muted-foreground">{u.booking_count} bookings · Joined {u.created_at ? new Date(u.created_at).toLocaleDateString("en-IN") : "—"}</span>
                 </div>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -108,7 +176,7 @@ export function AdminUsers() {
                   const self = u.id === user?.id && r === "admin";
                   return (
                     <Button key={r} size="sm" variant={has ? "outline" : "goldOutline"} disabled={self}
-                      onClick={() => setPending({ id: u.id, name: u.full_name || u.email, role: r, grant: !has })}>
+                      onClick={() => setPending({ id: u.id, name: u.full_name || displayContact(u.email), role: r, grant: !has })}>
                       {has ? `Remove ${ROLE_LABEL[r].toLowerCase()}` : `Make ${ROLE_LABEL[r].toLowerCase()}`}
                     </Button>
                   );
@@ -304,19 +372,128 @@ export function AdminStaff() {
 }
 
 export function AdminBookings() {
-  const q = useQuery({
-    queryKey: ["admin", "bookings"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("bookings")
-        .select("id, start_at, end_at, status, service_name, price_paise, notes, staff(name), profiles(full_name, phone), salons(name)")
-        .order("start_at", { ascending: false })
-        .limit(500);
-      if (error) throw error;
-      return (data ?? []) as ManagedBooking[];
-    },
-  });
+  const q = useQuery(adminBookingsQuery);
   if (q.isLoading) return <ListSkeleton />;
   if (q.isError) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
   return <ManageBookings rows={q.data ?? []} showSalon />;
+}
+
+const adminUsersQuery = {
+  queryKey: ["admin", "users"],
+  queryFn: async () => {
+    const { data, error } = await supabase.rpc("admin_list_users");
+    if (error) throw error;
+    return data ?? [];
+  },
+};
+
+const adminSalonsQuery = {
+  queryKey: ["admin", "salons", "with-services"],
+  queryFn: async () => {
+    const { data, error } = await supabase
+      .from("salons")
+      .select("*, services(id, is_active), staff(id)")
+      .order("created_at", { ascending: true });
+    if (error) throw error;
+    return data ?? [];
+  },
+};
+
+/** Salons waiting for approval, with everything needed to decide: owner contact, address, setup progress. */
+export function AdminApprovals() {
+  const qc = useQueryClient();
+  const salons = useQuery(adminSalonsQuery);
+  const users = useQuery(adminUsersQuery);
+  const m = useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: SalonStatus }) => {
+      const { error } = await supabase.from("salons").update({ status }).eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: (_d, v) => {
+      toast.success(v.status === "active" ? "Salon approved and now live" : "Salon rejected");
+      qc.invalidateQueries({ queryKey: ["admin"] });
+      qc.invalidateQueries({ queryKey: ["salons"] });
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+  if (salons.isLoading || users.isLoading) return <ListSkeleton />;
+  if (salons.isError) return <ErrorState error={salons.error} onRetry={() => salons.refetch()} />;
+  if (users.isError) return <ErrorState error={users.error} onRetry={() => users.refetch()} />;
+  const owners = new Map((users.data ?? []).map((u) => [u.id, u]));
+  const pending = (salons.data ?? []).filter((s) => s.status === "pending");
+  if (!pending.length) return <EmptyState title="No salons waiting for approval" description="New salon registrations will appear here." />;
+  return (
+    <ul className="space-y-3">
+      {pending.map((s) => {
+        const o = s.owner_id ? owners.get(s.owner_id) : undefined;
+        const activeServices = s.services.filter((x) => x.is_active).length;
+        return (
+          <li key={s.id} className="rounded-xl border border-warning/40 bg-card p-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="font-semibold">{s.name}</p>
+                <p className="text-sm text-muted-foreground">
+                  {s.address_line}, {s.area}, {s.city}{s.pincode ? ` ${s.pincode}` : ""}
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Registered {formatDateTime(s.created_at)} · {activeServices} active service{activeServices === 1 ? "" : "s"} · {s.staff.length} team member{s.staff.length === 1 ? "" : "s"}
+                  {s.phone ? ` · Salon phone ${s.phone}` : ""}
+                </p>
+              </div>
+              <div className="flex gap-2">
+                <Button size="sm" variant="hero" disabled={m.isPending} onClick={() => m.mutate({ id: s.id, status: "active" })}>Approve</Button>
+                <Button size="sm" variant="outline" disabled={m.isPending} onClick={() => m.mutate({ id: s.id, status: "suspended" })}>Reject</Button>
+              </div>
+            </div>
+            <div className="mt-3 rounded-lg bg-muted px-3 py-2 text-sm">
+              <span className="font-medium">Owner:</span> {o?.full_name || "Unknown"} · {displayContact(o?.email)}
+              {o?.phone && !o.email?.endsWith(".invalid") ? ` · ${o.phone}` : ""}
+              {o?.created_at ? ` · joined ${formatDateTime(o.created_at)}` : ""}
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** Every salon owner with contact details and their salons. */
+export function AdminOwners() {
+  const salons = useQuery(adminSalonsQuery);
+  const users = useQuery(adminUsersQuery);
+  const [filter, setFilter] = useState("");
+  if (salons.isLoading || users.isLoading) return <ListSkeleton />;
+  if (salons.isError) return <ErrorState error={salons.error} onRetry={() => salons.refetch()} />;
+  if (users.isError) return <ErrorState error={users.error} onRetry={() => users.refetch()} />;
+  const byOwner = new Map<string, NonNullable<typeof salons.data>>();
+  for (const s of salons.data ?? []) if (s.owner_id) byOwner.set(s.owner_id, [...(byOwner.get(s.owner_id) ?? []), s]);
+  const f = filter.trim().toLowerCase();
+  const owners = (users.data ?? [])
+    .filter((u) => u.roles.includes("salon_owner") || byOwner.has(u.id))
+    .filter((u) => !f || `${u.full_name} ${u.email} ${u.phone ?? ""} ${(byOwner.get(u.id) ?? []).map((s) => `${s.name} ${s.city}`).join(" ")}`.toLowerCase().includes(f));
+  return (
+    <div>
+      <Input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Search owner, salon or city" className="mb-4 max-w-sm" aria-label="Search salon owners" />
+      {owners.length === 0 ? <EmptyState title="No salon owners found" /> : (
+        <ul className="divide-y divide-border rounded-xl border border-border bg-card">
+          {owners.map((u) => (
+            <li key={u.id} className="p-4">
+              <p className="font-medium">{u.full_name || "Unnamed owner"}</p>
+              <p className="text-sm text-muted-foreground">
+                {displayContact(u.email)}{u.phone && !u.email?.endsWith(".invalid") ? ` · ${u.phone}` : ""}{u.city ? ` · ${u.city}` : ""} · joined {formatDateTime(u.created_at)}
+              </p>
+              <ul className="mt-2 flex flex-wrap gap-2">
+                {(byOwner.get(u.id) ?? []).map((s) => (
+                  <li key={s.id} className="flex items-center gap-2 rounded-md border border-border px-2 py-1 text-sm">
+                    {s.name}, {s.city} <SalonStatusBadge status={s.status} />
+                  </li>
+                ))}
+                {!byOwner.has(u.id) && <li className="text-sm text-muted-foreground">No salon registered yet</li>}
+              </ul>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
 }

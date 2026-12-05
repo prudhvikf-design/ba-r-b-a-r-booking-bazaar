@@ -9,6 +9,7 @@ import { SalonCard } from "@/components/salon-card";
 import { CardGridSkeleton, EmptyState, ErrorState } from "@/components/states";
 import { citiesQuery, salonSearchQuery, type SalonSearch } from "@/lib/queries";
 import { SERVICE_CATEGORIES, type SalonGender } from "@/lib/types";
+import { PhoneGate } from "@/components/phone-gate";
 
 const GENDERS: SalonGender[] = ["men", "women", "unisex"];
 const SORTS = ["rating", "price", "name"] as const;
@@ -29,7 +30,11 @@ export const Route = createFileRoute("/salons/")({
       { property: "og:description", content: "Browse salons and barbers by city, area, service and price." },
     ],
   }),
-  component: SalonsPage,
+  component: () => (
+    <PhoneGate>
+      <SalonsPage />
+    </PhoneGate>
+  ),
 });
 
 const ALL = "__all";
