@@ -23,6 +23,7 @@ export const salonSearchQuery = (s: SalonSearch) =>
         .from("salons")
         .select("*, services(price_paise, category, is_active)")
         .eq("status", "active")
+        .eq("is_demo", false)
         .limit(100);
       if (s.city) query = query.ilike("city", s.city);
       if (s.gender)
@@ -60,6 +61,7 @@ export const featuredSalonsQuery = () =>
         .from("salons")
         .select("*, services(price_paise, category, is_active)")
         .eq("status", "active")
+        .eq("is_demo", false)
         .order("rating", { ascending: false, nullsFirst: false })
         .limit(6);
       if (error) throw error;
@@ -71,7 +73,11 @@ export const citiesQuery = () =>
   queryOptions({
     queryKey: ["salons", "cities"],
     queryFn: async (): Promise<string[]> => {
-      const { data, error } = await supabase.from("salons").select("city").eq("status", "active");
+      const { data, error } = await supabase
+        .from("salons")
+        .select("city")
+        .eq("status", "active")
+        .eq("is_demo", false);
       if (error) throw error;
       return Array.from(new Set((data ?? []).map((r) => r.city))).sort();
     },

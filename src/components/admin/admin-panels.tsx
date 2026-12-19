@@ -55,6 +55,7 @@ import {
   COMMISSION_PERCENT_LABEL,
   commissionBySalon,
   completedMonths,
+  monthKey,
   monthLabel,
   sumTotals,
   type CommissionBooking,
@@ -73,7 +74,7 @@ type Overview = {
   booked_value_paise: number;
 };
 
-export function AdminOverview() {
+export function AdminOverview({ onGo }: { onGo?: (tab: string) => void }) {
   const q = useQuery({
     queryKey: ["admin", "overview"],
     queryFn: async () => {
@@ -82,37 +83,201 @@ export function AdminOverview() {
       return data as unknown as Overview;
     },
   });
-  if (q.isLoading) return <ListSkeleton rows={2} />;
+  const commission = useQuery({
+    queryKey: ["admin", "commission"],
+    queryFn: async () => {
+      const [salons, bookings] = await Promise.all([
+        supabase
+          .from("salons")
+          .select("id, name, city, status, is_demo, created_at, profiles(full_name)")
+          .order("created_at", { ascending: false }),
+        fetchCompletedBookings(),
+      ]);
+      if (salons.error) throw salons.error;
+      return { salons: salons.data ?? [], bookings };
+    },
+  });
+  if (q.isLoading) return <ListSkeleton rows={3} />;
   if (q.isError) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
   const o = q.data!;
-  const cards = [
-    { label: "Users", value: o.customers, icon: Users },
-    { label: "Salons", value: o.salons, icon: Store },
-    {
-      label: "Awaiting approval",
-      value: o.salons_pending,
-      icon: Clock,
-      highlight: o.salons_pending > 0,
-    },
-    { label: "Services", value: o.services, icon: Scissors },
-    { label: "Total bookings", value: o.bookings, icon: CalendarDays },
-    { label: "Upcoming bookings", value: o.bookings_upcoming, icon: CalendarDays },
-    { label: "Completed", value: o.bookings_completed, icon: CalendarDays },
-    { label: "Booked value", value: formatINR(o.booked_value_paise), icon: IndianRupee },
-  ];
+  const earned = commission.data
+    ? sumTotals(commissionBySalon(commission.data.bookings).values()).commissionPaise
+    : null;
+  const thisMonth = commission.data
+    ? sumTotals(
+        commissionBySalon(commission.data.bookings, monthKey(new Date().toISOString())).values(),
+      ).commissionPaise
+    : null;
+  const recentSalons = (commission.data?.salons ?? []).filter((s) => !s.is_demo).slice(0, 5);
+
   return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-      {cards.map((c) => (
-        <div
-          key={c.label}
-          className={`rounded-xl border p-4 ${c.highlight ? "border-warning/50 bg-warning/10" : "border-border bg-card"}`}
-        >
-          <c.icon className="size-4 text-primary" aria-hidden="true" />
-          <p className="mt-2 font-display text-2xl font-bold">{c.value}</p>
-          <p className="text-xs text-muted-foreground">{c.label}</p>
+    <div className="space-y-6">
+      {o.salons_pending > 0 && (
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-warning/40 bg-warning/10 p-4">
+          <span className="grid size-10 place-items-center rounded-full bg-warning/20 text-warning-foreground">
+            <Clock className="size-5" aria-hidden="true" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold">
+              {o.salons_pending} {o.salons_pending === 1 ? "salon is" : "salons are"} waiting for
+              your approval
+            </p>
+            <p className="text-sm text-muted-foreground">
+              Check their photos, hours, prices and barbers, then approve to go live.
+            </p>
+          </div>
+          <Button size="sm" variant="hero" onClick={() => onGo?.("salons")}>
+            Review salons
+          </Button>
         </div>
-      ))}
+      )}
+
+      <section aria-label="Money" className="grid gap-4 md:grid-cols-3">
+        <HeroStat
+          label="Commission earned"
+          value={earned === null ? "…" : formatINR(earned)}
+          hint={`${COMMISSION_PERCENT_LABEL} of completed bookings, all time`}
+          featured
+        />
+        <HeroStat
+          label="Commission this month"
+          value={thisMonth === null ? "…" : formatINR(thisMonth)}
+          hint="Completed bookings this month"
+        />
+        <HeroStat
+          label="Booked value"
+          value={formatINR(o.booked_value_paise)}
+          hint="All bookings that weren't cancelled"
+        />
+      </section>
+
+      <section aria-label="Platform" className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <MiniStat
+          label="Customers"
+          value={o.customers}
+          icon={Users}
+          onClick={() => onGo?.("users")}
+        />
+        <MiniStat label="Salons" value={o.salons} icon={Store} onClick={() => onGo?.("salons")} />
+        <MiniStat
+          label="Services"
+          value={o.services}
+          icon={Scissors}
+          onClick={() => onGo?.("services")}
+        />
+        <MiniStat
+          label="Barbers"
+          value={o.staff}
+          icon={UserRound}
+          onClick={() => onGo?.("staff")}
+        />
+        <MiniStat
+          label="Total bookings"
+          value={o.bookings}
+          icon={CalendarDays}
+          onClick={() => onGo?.("bookings")}
+        />
+        <MiniStat label="Upcoming" value={o.bookings_upcoming} icon={CalendarDays} />
+        <MiniStat label="Completed" value={o.bookings_completed} icon={CalendarDays} />
+        <MiniStat label="Cancelled" value={o.bookings_cancelled} icon={CalendarDays} />
+      </section>
+
+      <section className="rounded-2xl border border-border bg-card p-5 shadow-card">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="font-display text-xl font-semibold">Recently enrolled</h2>
+          <Button size="sm" variant="ghost" onClick={() => onGo?.("commission")}>
+            See commission
+          </Button>
+        </div>
+        {recentSalons.length === 0 ? (
+          <p className="mt-3 text-sm text-muted-foreground">
+            No salons have enrolled yet. New sign-ups appear here.
+          </p>
+        ) : (
+          <ul className="mt-3 divide-y divide-border">
+            {recentSalons.map((s) => (
+              <li key={s.id} className="flex flex-wrap items-center gap-3 py-3">
+                <span className="grid size-9 place-items-center rounded-full bg-accent font-semibold text-accent-foreground">
+                  {s.name.charAt(0).toUpperCase()}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-medium">{s.name}</p>
+                  <p className="truncate text-xs text-muted-foreground">
+                    {s.city} · {s.profiles?.full_name || "No owner"} · Joined{" "}
+                    {joinedDate(s.created_at)}
+                  </p>
+                </div>
+                <SalonStatusBadge status={s.status as SalonStatus} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
+  );
+}
+
+function HeroStat({
+  label,
+  value,
+  hint,
+  featured = false,
+}: {
+  label: string;
+  value: string;
+  hint: string;
+  featured?: boolean;
+}) {
+  return (
+    <div
+      className={`rounded-2xl p-5 shadow-card ${featured ? "bg-gold-gradient text-primary-foreground shadow-gold" : "border border-border bg-card"}`}
+    >
+      <p
+        className={`text-xs font-medium uppercase tracking-[0.14em] ${featured ? "text-primary-foreground/80" : "text-muted-foreground"}`}
+      >
+        {label}
+      </p>
+      <p className="mt-3 font-display text-3xl font-bold tabular-nums sm:text-4xl">{value}</p>
+      <p
+        className={`mt-1 text-xs ${featured ? "text-primary-foreground/80" : "text-muted-foreground"}`}
+      >
+        {hint}
+      </p>
+    </div>
+  );
+}
+
+function MiniStat({
+  label,
+  value,
+  icon: Icon,
+  onClick,
+}: {
+  label: string;
+  value: number;
+  icon: typeof Users;
+  onClick?: () => void;
+}) {
+  const body = (
+    <>
+      <span className="grid size-9 place-items-center rounded-xl bg-primary/10 text-primary">
+        <Icon className="size-4" aria-hidden="true" />
+      </span>
+      <p className="mt-3 font-display text-2xl font-bold tabular-nums">{value}</p>
+      <p className="text-xs text-muted-foreground">{label}</p>
+    </>
+  );
+  const cls = "rounded-2xl border border-border bg-card p-4 text-left shadow-card transition";
+  return onClick ? (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`${cls} hover:border-primary/40 hover:-translate-y-0.5`}
+    >
+      {body}
+    </button>
+  ) : (
+    <div className={cls}>{body}</div>
   );
 }
 

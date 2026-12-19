@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import {
   CalendarDays,
@@ -46,64 +47,87 @@ export const Route = createFileRoute("/_authenticated/admin")({
   component: AdminPage,
 });
 
+const TABS = [
+  { value: "overview", label: "Overview", icon: LayoutDashboard },
+  { value: "salons", label: "Salons", icon: Store },
+  { value: "users", label: "Customers", icon: Users },
+  { value: "staff", label: "Barbers", icon: UserRound },
+  { value: "services", label: "Services", icon: Scissors },
+  { value: "categories", label: "Categories", icon: Tags },
+  { value: "bookings", label: "Bookings", icon: CalendarDays },
+  { value: "commission", label: "Commission", icon: IndianRupee },
+] as const;
+
+type TabValue = (typeof TABS)[number]["value"];
+
 function AdminPage() {
+  const [tab, setTab] = useState<TabValue>("overview");
+  const today = new Intl.DateTimeFormat("en-IN", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone: "Asia/Kolkata",
+  }).format(new Date());
   return (
-    <div className="container-page py-8">
-      <p className="flex items-center gap-2 text-sm text-primary">
-        <Shield className="size-4" aria-hidden="true" /> Admin
-      </p>
-      <h1 className="mt-1 font-display text-3xl font-bold sm:text-4xl">Control room</h1>
-      <Tabs defaultValue="overview" className="mt-6">
-        <TabsList className="mb-6 flex h-auto w-full flex-wrap justify-start gap-1 bg-muted p-1 sm:w-auto">
-          <TabsTrigger value="overview">
-            <LayoutDashboard className="size-4" /> Overview
-          </TabsTrigger>
-          <TabsTrigger value="users">
-            <Users className="size-4" /> Customers
-          </TabsTrigger>
-          <TabsTrigger value="salons">
-            <Store className="size-4" /> Salons
-          </TabsTrigger>
-          <TabsTrigger value="services">
-            <Scissors className="size-4" /> Services
-          </TabsTrigger>
-          <TabsTrigger value="staff">
-            <UserRound className="size-4" /> Barbers
-          </TabsTrigger>
-          <TabsTrigger value="categories">
-            <Tags className="size-4" /> Categories
-          </TabsTrigger>
-          <TabsTrigger value="bookings">
-            <CalendarDays className="size-4" /> Bookings
-          </TabsTrigger>
-          <TabsTrigger value="commission">
-            <IndianRupee className="size-4" /> Commission
-          </TabsTrigger>
-        </TabsList>
-        <TabsContent value="overview">
-          <AdminOverview />
-        </TabsContent>
-        <TabsContent value="users">
-          <AdminUsers />
-        </TabsContent>
-        <TabsContent value="salons">
-          <AdminSalons />
-        </TabsContent>
-        <TabsContent value="services">
-          <AdminServices />
-        </TabsContent>
-        <TabsContent value="staff">
-          <AdminStaff />
-        </TabsContent>
-        <TabsContent value="categories">
-          <AdminCategories />
-        </TabsContent>
-        <TabsContent value="bookings">
-          <AdminBookings />
-        </TabsContent>
-        <TabsContent value="commission">
-          <AdminCommission />
-        </TabsContent>
+    <div className="container-page py-6 sm:py-10">
+      <header className="relative overflow-hidden rounded-3xl bg-gold-gradient px-6 py-7 text-primary-foreground shadow-gold sm:px-10 sm:py-9">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-16 -top-20 size-64 rounded-full bg-white/10 blur-2xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-24 right-24 size-56 rounded-full bg-white/10 blur-3xl"
+        />
+        <p className="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.2em] text-primary-foreground/80">
+          <Shield className="size-3.5" aria-hidden="true" /> BaRbaR admin
+        </p>
+        <h1 className="mt-2 font-display text-3xl font-bold tracking-tight sm:text-5xl">
+          Control room
+        </h1>
+        <p className="mt-2 text-sm text-primary-foreground/85">{today}</p>
+      </header>
+
+      <Tabs value={tab} onValueChange={(v) => setTab(v as TabValue)} className="mt-6">
+        <div className="-mx-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+          <TabsList className="inline-flex h-auto w-max gap-1 rounded-2xl border border-border bg-card p-1.5 shadow-card">
+            {TABS.map((t) => (
+              <TabsTrigger
+                key={t.value}
+                value={t.value}
+                className="gap-1.5 rounded-xl px-3.5 py-2 text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm"
+              >
+                <t.icon className="size-4" aria-hidden="true" /> {t.label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </div>
+        <div className="mt-6">
+          <TabsContent value="overview">
+            <AdminOverview onGo={(v) => setTab(v as TabValue)} />
+          </TabsContent>
+          <TabsContent value="users">
+            <AdminUsers />
+          </TabsContent>
+          <TabsContent value="salons">
+            <AdminSalons />
+          </TabsContent>
+          <TabsContent value="services">
+            <AdminServices />
+          </TabsContent>
+          <TabsContent value="staff">
+            <AdminStaff />
+          </TabsContent>
+          <TabsContent value="categories">
+            <AdminCategories />
+          </TabsContent>
+          <TabsContent value="bookings">
+            <AdminBookings />
+          </TabsContent>
+          <TabsContent value="commission">
+            <AdminCommission />
+          </TabsContent>
+        </div>
       </Tabs>
     </div>
   );

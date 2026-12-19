@@ -28,9 +28,9 @@ export function SiteFooter() {
           </Link>
         </nav>
         <div className="text-sm text-muted-foreground">
-          <p className="font-semibold text-foreground">About this preview</p>
+          <p className="font-semibold text-foreground">Good to know</p>
           <p className="mt-2">
-            Listings marked “Demo listing” are sample data, not real businesses. Payment is at the
+            Every salon is checked and approved by BaRbaR before it appears here. Payment is at the
             salon; online payments are coming soon.
           </p>
         </div>
