@@ -33,7 +33,7 @@ const config: CapacitorConfig = {
   server: {
     // Each APK opens its role-specific dashboard on the existing hosted BaRbaR site.
     // A network connection is required.
-    url: `https://ba-r-b-a-r-booking-bazaar.lovable.app${profile.startPath}`,
+    url: `https://ba-r-b-a-r.lovable.app${profile.startPath}`,
     cleartext: false,
     androidScheme: "https",
   },

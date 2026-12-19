@@ -15,7 +15,7 @@ Seed clearly labeled demo salon/service/staff data so the preview is useful imme
 
 This project was built with [Lovable](https://lovable.dev).
 
-**Live app**: https://ba-r-b-a-r-booking-bazaar.lovable.app
+**Live app**: https://ba-r-b-a-r.lovable.app
 
 ## Build with Lovable
 
