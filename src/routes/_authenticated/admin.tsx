@@ -1,6 +1,7 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import {
   CalendarDays,
+  IndianRupee,
   LayoutDashboard,
   Scissors,
   Shield,
@@ -12,6 +13,7 @@ import { verifyAdminAccess } from "@/lib/admin.functions";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   AdminBookings,
+  AdminCommission,
   AdminOverview,
   AdminSalons,
   AdminServices,
@@ -32,7 +34,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
       { title: "Admin — BaRbaR" },
       {
         name: "description",
-        content: "BaRbaR administration: users, salons, services and bookings.",
+        content: "BaRbaR administration: users, salons, services, bookings and commission.",
       },
       { property: "og:title", content: "Admin — BaRbaR" },
       { property: "og:description", content: "BaRbaR administration dashboard." },
@@ -69,6 +71,9 @@ function AdminPage() {
           <TabsTrigger value="bookings">
             <CalendarDays className="size-4" /> Bookings
           </TabsTrigger>
+          <TabsTrigger value="commission">
+            <IndianRupee className="size-4" /> Commission
+          </TabsTrigger>
         </TabsList>
         <TabsContent value="overview">
           <AdminOverview />
@@ -87,6 +92,9 @@ function AdminPage() {
         </TabsContent>
         <TabsContent value="bookings">
           <AdminBookings />
+        </TabsContent>
+        <TabsContent value="commission">
+          <AdminCommission />
         </TabsContent>
       </Tabs>
     </div>

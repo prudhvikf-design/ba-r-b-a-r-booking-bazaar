@@ -32,6 +32,7 @@ import { ManageBookings, type ManagedBooking } from "@/components/booking/manage
 import { useAuth } from "@/lib/auth";
 import { ownerSalonsQuery } from "@/lib/queries";
 import { formatINR } from "@/lib/format";
+import { COMMISSION_PERCENT_LABEL, commissionPaise, monthKey } from "@/lib/commission";
 import { salonReadiness } from "@/lib/salon-readiness";
 import { ReadinessChecklist } from "@/components/owner/readiness-checklist";
 
@@ -251,13 +252,26 @@ function OwnerAppointments({ salonId }: { salonId: string }) {
     )
     .reduce((s, b) => s + b.price_paise, 0);
   const pending = rows.filter((b) => b.status === "pending").length;
+  const thisMonth = monthKey(new Date().toISOString());
+  const owedThisMonth = rows
+    .filter((b) => b.status === "completed" && monthKey(b.start_at) === thisMonth)
+    .reduce((s, b) => s + commissionPaise(b.price_paise), 0);
   return (
     <div>
-      <div className="mb-6 grid grid-cols-3 gap-3">
+      <div className="mb-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Stat label="Today" value={String(todayCount)} icon={CalendarDays} />
         <Stat label="Awaiting confirmation" value={String(pending)} icon={Clock} />
         <Stat label="Upcoming value" value={formatINR(upcomingValue)} icon={IndianRupee} />
+        <Stat
+          label={`BaRbaR fee this month (${COMMISSION_PERCENT_LABEL})`}
+          value={formatINR(owedThisMonth)}
+          icon={IndianRupee}
+        />
       </div>
+      <p className="mb-6 text-xs text-muted-foreground">
+        BaRbaR charges {COMMISSION_PERCENT_LABEL} of each completed booking. Cancelled bookings and
+        no-shows are free.
+      </p>
       <ManageBookings rows={rows} />
     </div>
   );

@@ -42,6 +42,14 @@ import { formatDateTime, formatDuration, formatINR, formatLongDate } from "@/lib
 import { errorMessage } from "@/lib/errors";
 import type { AppRole, SalonStatus } from "@/lib/types";
 import { salonReadiness } from "@/lib/salon-readiness";
+import {
+  COMMISSION_PERCENT_LABEL,
+  commissionBySalon,
+  completedMonths,
+  monthLabel,
+  sumTotals,
+  type CommissionBooking,
+} from "@/lib/commission";
 
 type Overview = {
   customers: number;
@@ -639,4 +647,135 @@ export function AdminBookings() {
   if (q.isLoading) return <ListSkeleton />;
   if (q.isError) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
   return <ManageBookings rows={q.data ?? []} showSalon />;
+}
+
+/** Supabase returns at most 1000 rows per request, so read completed bookings page by page. */
+async function fetchCompletedBookings(salonId?: string): Promise<CommissionBooking[]> {
+  const page = 1000;
+  const all: CommissionBooking[] = [];
+  for (let from = 0; ; from += page) {
+    let query = supabase
+      .from("bookings")
+      .select("salon_id, price_paise, status, start_at")
+      .eq("status", "completed")
+      .order("start_at", { ascending: false })
+      .range(from, from + page - 1);
+    if (salonId) query = query.eq("salon_id", salonId);
+    const { data, error } = await query;
+    if (error) throw error;
+    all.push(...((data ?? []) as CommissionBooking[]));
+    if (!data || data.length < page) return all;
+  }
+}
+
+function joinedDate(iso: string): string {
+  return new Intl.DateTimeFormat("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "Asia/Kolkata",
+  }).format(new Date(iso));
+}
+
+export function AdminCommission() {
+  const [month, setMonth] = useState<string>("all");
+  const q = useQuery({
+    queryKey: ["admin", "commission"],
+    queryFn: async () => {
+      const [salons, bookings] = await Promise.all([
+        supabase
+          .from("salons")
+          .select("id, name, city, status, is_demo, created_at, profiles(full_name)")
+          .order("created_at", { ascending: false }),
+        fetchCompletedBookings(),
+      ]);
+      if (salons.error) throw salons.error;
+      return { salons: salons.data ?? [], bookings };
+    },
+  });
+  if (q.isLoading) return <ListSkeleton />;
+  if (q.isError) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
+  const { salons, bookings } = q.data!;
+  const months = completedMonths(bookings);
+  const by = commissionBySalon(bookings, month === "all" ? null : month);
+  const total = sumTotals(by.values());
+  const period = month === "all" ? "All time" : monthLabel(month);
+  return (
+    <div>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-muted-foreground">
+          {COMMISSION_PERCENT_LABEL} of every completed booking, same for every salon.
+        </p>
+        <Select value={month} onValueChange={setMonth}>
+          <SelectTrigger className="w-40" aria-label="Period">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All time</SelectItem>
+            {months.map((m) => (
+              <SelectItem key={m} value={m}>
+                {monthLabel(m)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4">
+        {[
+          { label: "Salons enrolled", value: String(salons.length), icon: Store },
+          {
+            label: `Completed bookings · ${period}`,
+            value: String(total.bookings),
+            icon: CalendarDays,
+          },
+          {
+            label: `Salon revenue · ${period}`,
+            value: formatINR(total.revenuePaise),
+            icon: IndianRupee,
+          },
+          {
+            label: `Commission earned · ${period}`,
+            value: formatINR(total.commissionPaise),
+            icon: IndianRupee,
+          },
+        ].map((c) => (
+          <div key={c.label} className="rounded-xl border border-border bg-card p-4">
+            <c.icon className="size-4 text-primary" aria-hidden="true" />
+            <p className="mt-2 font-display text-2xl font-bold">{c.value}</p>
+            <p className="text-xs text-muted-foreground">{c.label}</p>
+          </div>
+        ))}
+      </div>
+      {salons.length === 0 ? (
+        <EmptyState title="No salons yet" description="Salons appear here once they enrol." />
+      ) : (
+        <ul className="divide-y divide-border rounded-xl border border-border bg-card">
+          {salons.map((s) => {
+            const t = by.get(s.id) ?? { bookings: 0, revenuePaise: 0, commissionPaise: 0 };
+            return (
+              <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
+                <div className="min-w-0">
+                  <p className="flex flex-wrap items-center gap-2 font-medium">
+                    {s.name}
+                    <SalonStatusBadge status={s.status as SalonStatus} />
+                    {s.is_demo && <DemoBadge />}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {s.city} · Owner {s.profiles?.full_name ?? "—"} · Joined{" "}
+                    {joinedDate(s.created_at)}
+                  </p>
+                </div>
+                <div className="text-right text-sm">
+                  <p className="font-semibold">{formatINR(t.commissionPaise)}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {t.bookings} completed · {formatINR(t.revenuePaise)} revenue
+                  </p>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
 }
