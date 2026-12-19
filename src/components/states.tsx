@@ -29,7 +29,10 @@ export function EmptyState({
 
 export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   return (
-    <div role="alert" className="flex flex-col items-center rounded-xl border border-destructive/40 bg-destructive/10 px-6 py-10 text-center">
+    <div
+      role="alert"
+      className="flex flex-col items-center rounded-xl border border-destructive/40 bg-destructive/10 px-6 py-10 text-center"
+    >
       <AlertTriangle className="mb-2 size-6 text-destructive" aria-hidden="true" />
       <h3 className="font-semibold">We couldn't load this</h3>
       <p className="mt-1 max-w-sm text-sm text-muted-foreground">{errorMessage(error)}</p>
@@ -68,7 +71,15 @@ export function ListSkeleton({ rows = 4 }: { rows?: number }) {
   );
 }
 
-export function PageHeader({ title, description, actions }: { title: string; description?: string | undefined; actions?: ReactNode }) {
+export function PageHeader({
+  title,
+  description,
+  actions,
+}: {
+  title: string;
+  description?: string | undefined;
+  actions?: ReactNode;
+}) {
   return (
     <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div>

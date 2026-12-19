@@ -1,6 +1,15 @@
 import { useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { CalendarDays, LayoutDashboard, LogOut, Menu, Search, Shield, Store, User } from "lucide-react";
+import {
+  CalendarDays,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Search,
+  Shield,
+  Store,
+  User,
+} from "lucide-react";
 import { Brand } from "@/components/brand";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -15,7 +24,11 @@ import {
 import { useAuth } from "@/lib/auth";
 import { initials } from "@/lib/format";
 
-type NavItem = { to: "/salons" | "/home" | "/bookings" | "/owner" | "/admin" | "/profile"; label: string; icon: typeof Search };
+type NavItem = {
+  to: "/salons" | "/home" | "/bookings" | "/owner" | "/admin" | "/profile";
+  label: string;
+  icon: typeof Search;
+};
 
 export function SiteHeader() {
   const { user, loading, hasRole, signOut } = useAuth();
@@ -26,7 +39,11 @@ export function SiteHeader() {
   if (user) {
     items.push({ to: "/home", label: "Home", icon: LayoutDashboard });
     items.push({ to: "/bookings", label: "My bookings", icon: CalendarDays });
-    items.push({ to: "/owner", label: hasRole("salon_owner") ? "My salon" : "List your salon", icon: Store });
+    items.push({
+      to: "/owner",
+      label: hasRole("salon_owner") ? "My salon" : "List your salon",
+      icon: Store,
+    });
     if (hasRole("admin")) items.push({ to: "/admin", label: "Admin", icon: Shield });
   }
 
@@ -52,10 +69,14 @@ export function SiteHeader() {
           {!loading && !user && (
             <div className="hidden items-center gap-2 sm:flex">
               <Button asChild variant="ghost" size="sm">
-                <Link to="/auth" search={{ mode: "signin" }}>Sign in</Link>
+                <Link to="/auth" search={{ mode: "signin" }}>
+                  Sign in
+                </Link>
               </Button>
               <Button asChild variant="hero" size="sm">
-                <Link to="/auth" search={{ mode: "signup" }}>Register</Link>
+                <Link to="/auth" search={{ mode: "signup" }}>
+                  Register
+                </Link>
               </Button>
             </div>
           )}
@@ -70,13 +91,19 @@ export function SiteHeader() {
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuLabel className="truncate font-normal text-muted-foreground">{user.email}</DropdownMenuLabel>
+                <DropdownMenuLabel className="truncate font-normal text-muted-foreground">
+                  {user.email}
+                </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild>
-                  <Link to="/profile"><User /> Profile</Link>
+                  <Link to="/profile">
+                    <User /> Profile
+                  </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
-                  <Link to="/bookings"><CalendarDays /> My bookings</Link>
+                  <Link to="/bookings">
+                    <CalendarDays /> My bookings
+                  </Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => void signOut()}>
@@ -108,11 +135,18 @@ export function SiteHeader() {
                 ))}
                 {user ? (
                   <>
-                    <Link to="/profile" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-md px-3 py-3 text-base hover:bg-muted">
+                    <Link
+                      to="/profile"
+                      onClick={() => setOpen(false)}
+                      className="flex items-center gap-3 rounded-md px-3 py-3 text-base hover:bg-muted"
+                    >
                       <User className="size-4" aria-hidden="true" /> Profile
                     </Link>
                     <button
-                      onClick={() => { setOpen(false); void signOut(); }}
+                      onClick={() => {
+                        setOpen(false);
+                        void signOut();
+                      }}
                       className="flex items-center gap-3 rounded-md px-3 py-3 text-left text-base hover:bg-muted"
                     >
                       <LogOut className="size-4" aria-hidden="true" /> Sign out
@@ -121,10 +155,14 @@ export function SiteHeader() {
                 ) : (
                   <div className="mt-4 flex flex-col gap-2">
                     <Button asChild variant="outline" onClick={() => setOpen(false)}>
-                      <Link to="/auth" search={{ mode: "signin" }}>Sign in</Link>
+                      <Link to="/auth" search={{ mode: "signin" }}>
+                        Sign in
+                      </Link>
                     </Button>
                     <Button asChild variant="hero" onClick={() => setOpen(false)}>
-                      <Link to="/auth" search={{ mode: "signup" }}>Create account</Link>
+                      <Link to="/auth" search={{ mode: "signup" }}>
+                        Create account
+                      </Link>
                     </Button>
                   </div>
                 )}

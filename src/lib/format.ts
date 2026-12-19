@@ -15,7 +15,9 @@ export function formatINR(paise: number | null | undefined): string {
 
 /** Convert a rupee amount typed by a user (e.g. "499" or "499.50") to integer paise. */
 export function rupeesToPaise(input: string | number): number | null {
-  const str = String(input).trim().replace(/[,₹\s]/g, "");
+  const str = String(input)
+    .trim()
+    .replace(/[,₹\s]/g, "");
   if (!/^\d+(\.\d{1,2})?$/.test(str)) return null;
   const [whole, frac = ""] = str.split(".");
   const paise = Number(whole) * 100 + Number((frac + "00").slice(0, 2));
@@ -34,7 +36,15 @@ export function formatDuration(min: number): string {
   return m ? `${h} hr ${m} min` : `${h} hr`;
 }
 
-export const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+export const WEEKDAYS = [
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+];
 
 /** Today's date in India as YYYY-MM-DD. */
 export function istDateString(d: Date = new Date()): string {
@@ -118,5 +128,9 @@ export function initials(name: string | null | undefined): string {
 
 /** Strip characters that would break a PostgREST filter expression. */
 export function sanitizeSearch(q: string): string {
-  return q.replace(/[%,()*\\:."']/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
+  return q
+    .replace(/[%,()*\\:."']/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 60);
 }

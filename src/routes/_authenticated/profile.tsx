@@ -8,7 +8,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { ErrorState, ListSkeleton, PageHeader } from "@/components/states";
 import { useAuth } from "@/lib/auth";
 import { myProfileQuery } from "@/lib/queries";
@@ -32,7 +38,10 @@ const schema = z.object({
   phone: z
     .string()
     .trim()
-    .refine((v) => v === "" || /^(\+91[\s-]?)?[6-9]\d{9}$/.test(v.replace(/\s/g, "")), "Enter a valid Indian mobile number"),
+    .refine(
+      (v) => v === "" || /^(\+91[\s-]?)?[6-9]\d{9}$/.test(v.replace(/\s/g, "")),
+      "Enter a valid Indian mobile number",
+    ),
   city: z.string().max(60),
 });
 
@@ -46,7 +55,12 @@ function ProfilePage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   useEffect(() => {
-    if (q.data) setForm({ full_name: q.data.full_name ?? "", phone: q.data.phone ?? "", city: q.data.city ?? "" });
+    if (q.data)
+      setForm({
+        full_name: q.data.full_name ?? "",
+        phone: q.data.phone ?? "",
+        city: q.data.city ?? "",
+      });
   }, [q.data]);
 
   const save = useMutation({
@@ -80,38 +94,79 @@ function ProfilePage() {
     <div className="container-page max-w-xl py-8">
       <PageHeader title="Your profile" description={user?.email ?? ""} />
       <div className="mb-6 flex flex-wrap gap-2">
-        {roles.map((r) => <Badge key={r} variant="gold">{ROLE_LABEL[r]}</Badge>)}
+        {roles.map((r) => (
+          <Badge key={r} variant="gold">
+            {ROLE_LABEL[r]}
+          </Badge>
+        ))}
       </div>
       {q.isLoading ? (
         <ListSkeleton rows={3} />
       ) : q.isError ? (
         <ErrorState error={q.error} onRetry={() => q.refetch()} />
       ) : (
-        <form onSubmit={submit} noValidate className="space-y-4 rounded-xl border border-border bg-card p-6">
+        <form
+          onSubmit={submit}
+          noValidate
+          className="space-y-4 rounded-xl border border-border bg-card p-6"
+        >
           <div className="space-y-1.5">
             <Label htmlFor="full_name">Full name</Label>
-            <Input id="full_name" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} autoComplete="name" />
-            {errors["full_name"] && <p role="alert" className="text-sm text-destructive">{errors["full_name"]}</p>}
+            <Input
+              id="full_name"
+              value={form.full_name}
+              onChange={(e) => setForm({ ...form, full_name: e.target.value })}
+              autoComplete="name"
+            />
+            {errors["full_name"] && (
+              <p role="alert" className="text-sm text-destructive">
+                {errors["full_name"]}
+              </p>
+            )}
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="phone">Mobile number</Label>
-            <Input id="phone" type="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="+91 98765 43210" autoComplete="tel" />
-            {errors["phone"] && <p role="alert" className="text-sm text-destructive">{errors["phone"]}</p>}
+            <Input
+              id="phone"
+              type="tel"
+              value={form.phone}
+              onChange={(e) => setForm({ ...form, phone: e.target.value })}
+              placeholder="+91 98765 43210"
+              autoComplete="tel"
+            />
+            {errors["phone"] && (
+              <p role="alert" className="text-sm text-destructive">
+                {errors["phone"]}
+              </p>
+            )}
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="city">City</Label>
-            <Select {...(form.city ? { value: form.city } : {})} onValueChange={(v) => setForm({ ...form, city: v })}>
-              <SelectTrigger id="city"><SelectValue placeholder="Select your city" /></SelectTrigger>
+            <Select
+              {...(form.city ? { value: form.city } : {})}
+              onValueChange={(v) => setForm({ ...form, city: v })}
+            >
+              <SelectTrigger id="city">
+                <SelectValue placeholder="Select your city" />
+              </SelectTrigger>
               <SelectContent>
-                {CITIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                {CITIES.map((c) => (
+                  <SelectItem key={c} value={c}>
+                    {c}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
             <p className="text-xs text-muted-foreground">We'll show salons in your city first.</p>
           </div>
-          <Button type="submit" variant="hero" disabled={save.isPending}>{save.isPending ? "Saving…" : "Save changes"}</Button>
+          <Button type="submit" variant="hero" disabled={save.isPending}>
+            {save.isPending ? "Saving…" : "Save changes"}
+          </Button>
         </form>
       )}
-      <Button variant="outline" className="mt-6" onClick={() => void signOut()}>Sign out</Button>
+      <Button variant="outline" className="mt-6" onClick={() => void signOut()}>
+        Sign out
+      </Button>
     </div>
   );
 }

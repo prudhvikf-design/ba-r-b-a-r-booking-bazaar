@@ -13,15 +13,25 @@ export function SiteFooter() {
         </div>
         <nav aria-label="Footer" className="flex flex-col gap-2 text-sm">
           <span className="font-semibold">Explore</span>
-          <Link to="/salons" className="text-muted-foreground hover:text-foreground">Find a salon</Link>
-          <Link to="/owner" className="text-muted-foreground hover:text-foreground">List your salon</Link>
-          <Link to="/auth" search={{ mode: "signup" }} className="text-muted-foreground hover:text-foreground">Create an account</Link>
+          <Link to="/salons" className="text-muted-foreground hover:text-foreground">
+            Find a salon
+          </Link>
+          <Link to="/owner" className="text-muted-foreground hover:text-foreground">
+            List your salon
+          </Link>
+          <Link
+            to="/auth"
+            search={{ mode: "signup" }}
+            className="text-muted-foreground hover:text-foreground"
+          >
+            Create an account
+          </Link>
         </nav>
         <div className="text-sm text-muted-foreground">
           <p className="font-semibold text-foreground">About this preview</p>
           <p className="mt-2">
-            Listings marked “Demo listing” are sample data, not real businesses. Payment is at the salon; online
-            payments are coming soon.
+            Listings marked “Demo listing” are sample data, not real businesses. Payment is at the
+            salon; online payments are coming soon.
           </p>
         </div>
       </div>
