@@ -11,13 +11,6 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
   Dialog,
   DialogContent,
   DialogFooter,
@@ -41,7 +34,7 @@ import { errorMessage } from "@/lib/errors";
 
 const schema = z.object({
   name: z.string().trim().min(2, "Enter a service name").max(100),
-  category: z.string().min(2).max(40),
+  category: z.string().trim().min(2, "Pick or type a category").max(40),
   price: z
     .string()
     .refine((v) => rupeesToPaise(v) !== null, "Enter a valid price in ₹ (e.g. 499 or 499.50)"),
@@ -283,18 +276,20 @@ function ServiceDialog({
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="svc-cat">Category</Label>
-            <Select value={form.category} onValueChange={(v) => setForm({ ...form, category: v })}>
-              <SelectTrigger id="svc-cat">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {SERVICE_CATEGORIES.map((c) => (
-                  <SelectItem key={c} value={c}>
-                    {c}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Input
+              id="svc-cat"
+              list="svc-cat-options"
+              maxLength={40}
+              value={form.category}
+              onChange={(e) => setForm({ ...form, category: e.target.value })}
+              placeholder="Hair, Beard, Bridal…"
+            />
+            <datalist id="svc-cat-options">
+              {SERVICE_CATEGORIES.map((c) => (
+                <option key={c} value={c} />
+              ))}
+            </datalist>
+            {err("category")}
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="svc-price">Price (₹)</Label>

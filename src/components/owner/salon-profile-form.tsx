@@ -155,7 +155,7 @@ export function SalonProfileForm({ salon }: { salon: Salon }) {
         {err("pincode")}
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor="sp-phone">Phone</Label>
+        <Label htmlFor="sp-phone">Mobile number *</Label>
         <Input id="sp-phone" type="tel" value={form.phone} onChange={set("phone")} />
         {err("phone")}
       </div>

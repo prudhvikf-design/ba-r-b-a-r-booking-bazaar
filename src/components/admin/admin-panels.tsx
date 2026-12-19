@@ -4,6 +4,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   CalendarDays,
   ChevronDown,
+  Phone,
+  Settings2,
+  Trash2,
   IndianRupee,
   Scissors,
   Store,
@@ -40,7 +43,13 @@ import { ManageBookings, type ManagedBooking } from "@/components/booking/manage
 import { useAuth } from "@/lib/auth";
 import { formatDateTime, formatDuration, formatINR, formatLongDate } from "@/lib/format";
 import { errorMessage } from "@/lib/errors";
-import type { AppRole, SalonStatus } from "@/lib/types";
+import type { AppRole, Salon, SalonStatus } from "@/lib/types";
+import {
+  AddButton,
+  AddSalonDialog,
+  CustomerAdminActions,
+  SalonManageSheet,
+} from "@/components/admin/admin-manage";
 import { salonReadiness } from "@/lib/salon-readiness";
 import {
   COMMISSION_PERCENT_LABEL,
@@ -274,6 +283,11 @@ export function AdminUsers() {
                   </div>
                 )}
                 <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-3">
+                  <CustomerAdminActions
+                    customer={customer}
+                    isSelf={customer.id === user?.id}
+                    isAdmin={customer.roles.includes("admin")}
+                  />
                   {(["salon_owner", "admin"] as AppRole[]).map((role) => {
                     const has = customer.roles.includes(role);
                     const self = customer.id === user?.id && role === "admin";
@@ -330,7 +344,11 @@ export function AdminUsers() {
 
 export function AdminSalons() {
   const qc = useQueryClient();
-  const [filter, setFilter] = useState<SalonStatus | "all">("all");
+  const [filter, setFilter] = useState<SalonStatus | "all" | "demo">("all");
+  const [managing, setManaging] = useState<Salon | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [deleting, setDeleting] = useState<{ id: string; name: string } | null>(null);
+  const [clearingDemo, setClearingDemo] = useState(false);
   const [confirmIncomplete, setConfirmIncomplete] = useState<{
     id: string;
     name: string;
@@ -361,22 +379,54 @@ export function AdminSalons() {
     },
     onError: (e) => toast.error(errorMessage(e)),
   });
+  const remove = useMutation({
+    mutationFn: async (target: { ids: string[] }) => {
+      const { error } = await supabase.from("salons").delete().in("id", target.ids);
+      if (error) throw error;
+      return target.ids.length;
+    },
+    onSuccess: (n) => {
+      toast.success(n === 1 ? "Salon deleted" : `${n} salons deleted`);
+      qc.invalidateQueries({ queryKey: ["admin"] });
+      qc.invalidateQueries({ queryKey: ["salons"] });
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+    onSettled: () => {
+      setDeleting(null);
+      setClearingDemo(false);
+    },
+  });
   if (q.isLoading) return <ListSkeleton />;
   if (q.isError) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
-  const rows = (q.data ?? []).filter((s) => filter === "all" || s.status === filter);
+  const all = q.data ?? [];
+  const demoIds = all.filter((s) => s.is_demo).map((s) => s.id);
+  const rows = all.filter((s) =>
+    filter === "all" ? true : filter === "demo" ? s.is_demo : s.status === filter,
+  );
   return (
     <div>
-      <Select value={filter} onValueChange={(v) => setFilter(v as SalonStatus | "all")}>
-        <SelectTrigger className="mb-4 w-52" aria-label="Filter by status">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="all">All salons</SelectItem>
-          <SelectItem value="pending">Awaiting approval</SelectItem>
-          <SelectItem value="active">Live</SelectItem>
-          <SelectItem value="suspended">Suspended</SelectItem>
-        </SelectContent>
-      </Select>
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <Select value={filter} onValueChange={(v) => setFilter(v as SalonStatus | "all" | "demo")}>
+          <SelectTrigger className="w-52" aria-label="Filter salons">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All salons</SelectItem>
+            <SelectItem value="pending">Awaiting approval</SelectItem>
+            <SelectItem value="active">Live</SelectItem>
+            <SelectItem value="suspended">Suspended</SelectItem>
+            <SelectItem value="demo">Demo (sample) salons</SelectItem>
+          </SelectContent>
+        </Select>
+        <div className="ml-auto flex flex-wrap gap-2">
+          {demoIds.length > 0 && (
+            <Button size="sm" variant="outline" onClick={() => setClearingDemo(true)}>
+              <Trash2 className="size-4" /> Remove all demo ({demoIds.length})
+            </Button>
+          )}
+          <AddButton onClick={() => setAdding(true)}>Add salon</AddButton>
+        </div>
+      </div>
       {rows.length === 0 ? (
         <EmptyState title="No salons in this view" />
       ) : (
@@ -400,7 +450,14 @@ export function AdminSalons() {
                   </div>
                   <p className="text-sm text-muted-foreground">
                     {s.area}, {s.city} · Owner:{" "}
-                    {s.profiles?.full_name || (s.owner_id ? "—" : "None (demo)")}
+                    {s.profiles?.full_name ||
+                      (s.owner_id ? "—" : s.is_demo ? "None (demo)" : "None")}
+                  </p>
+                  <p
+                    className={`flex items-center gap-1 text-sm ${s.phone ? "text-muted-foreground" : "text-destructive"}`}
+                  >
+                    <Phone className="size-3.5" aria-hidden="true" />
+                    {s.phone || "Mobile number missing"}
                   </p>
                   {!s.is_demo && (
                     <p
@@ -412,7 +469,10 @@ export function AdminSalons() {
                     </p>
                   )}
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
+                  <Button size="sm" variant="outline" onClick={() => setManaging(s)}>
+                    <Settings2 className="size-4" /> Manage
+                  </Button>
                   {s.status !== "active" && (
                     <Button
                       size="sm"
@@ -437,6 +497,15 @@ export function AdminSalons() {
                       Suspend
                     </Button>
                   )}
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="text-destructive"
+                    aria-label={`Delete ${s.name}`}
+                    onClick={() => setDeleting({ id: s.id, name: s.name })}
+                  >
+                    <Trash2 className="size-4" />
+                  </Button>
                 </div>
               </li>
             );
@@ -468,6 +537,45 @@ export function AdminSalons() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      <AlertDialog
+        open={!!deleting || clearingDemo}
+        onOpenChange={(o) => {
+          if (!o) {
+            setDeleting(null);
+            setClearingDemo(false);
+          }
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {clearingDemo
+                ? `Remove all ${demoIds.length} demo salons?`
+                : `Delete ${deleting?.name}?`}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {clearingDemo
+                ? "This removes every sample salon with its sample barbers, services and hours. Real salons are not touched."
+                : "This permanently removes the salon with its services, barbers, hours and booking history. It can't be undone. To hide it for now, use Suspend instead."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground"
+              disabled={remove.isPending}
+              onClick={(e) => {
+                e.preventDefault();
+                remove.mutate({ ids: clearingDemo ? demoIds : deleting ? [deleting.id] : [] });
+              }}
+            >
+              {clearingDemo ? "Remove demo salons" : "Delete for good"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <SalonManageSheet salon={managing} onClose={() => setManaging(null)} />
+      <AddSalonDialog open={adding} onOpenChange={setAdding} />
     </div>
   );
 }
@@ -499,6 +607,8 @@ export function AdminServices() {
     },
     onError: (e) => toast.error(errorMessage(e)),
   });
+  const [removing, setRemoving] = useState<{ id: string; name: string } | null>(null);
+  const del = useRemoveRow("services", ["admin", "services"], () => setRemoving(null));
   if (q.isLoading) return <ListSkeleton />;
   if (q.isError) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
   const f = filter.trim().toLowerCase();
@@ -525,7 +635,8 @@ export function AdminServices() {
                   {s.name}{" "}
                   <span className="text-sm font-normal text-muted-foreground">
                     · {s.salons?.name}
-                  </span>
+                  </span>{" "}
+                  {s.salons?.is_demo && <DemoBadge />}
                 </p>
                 <p className="text-sm text-muted-foreground">
                   {s.category} · {formatINR(s.price_paise)} · {formatDuration(s.duration_min)}
@@ -536,10 +647,26 @@ export function AdminServices() {
                 onCheckedChange={(v) => m.mutate({ id: s.id, is_active: v })}
                 aria-label={`${s.is_active ? "Hide" : "Show"} ${s.name}`}
               />
+              <Button
+                size="icon"
+                variant="ghost"
+                className="text-destructive"
+                aria-label={`Delete ${s.name}`}
+                onClick={() => setRemoving({ id: s.id, name: s.name })}
+              >
+                <Trash2 className="size-4" />
+              </Button>
             </li>
           ))}
         </ul>
       )}
+      <RemoveDialog
+        target={removing}
+        onCancel={() => setRemoving(null)}
+        onConfirm={(id) => del.mutate(id)}
+        pending={del.isPending}
+        note="A service with past bookings can't be deleted — switch it off to hide it instead."
+      />
     </div>
   );
 }
@@ -552,7 +679,9 @@ export function AdminStaff() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("staff")
-        .select("id, name, title, years_experience, is_active, salon_id, salons(name, city, area)")
+        .select(
+          "id, name, title, years_experience, is_active, salon_id, salons(name, city, area, is_demo)",
+        )
         .order("name")
         .limit(1000);
       if (error) throw error;
@@ -571,6 +700,8 @@ export function AdminStaff() {
     },
     onError: (e) => toast.error(errorMessage(e)),
   });
+  const [removing, setRemoving] = useState<{ id: string; name: string } | null>(null);
+  const del = useRemoveRow("staff", ["admin", "staff"], () => setRemoving(null));
   if (q.isLoading) return <ListSkeleton />;
   if (q.isError) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
   const f = filter.trim().toLowerCase();
@@ -597,7 +728,10 @@ export function AdminStaff() {
           {rows.map((s) => (
             <li key={s.id} className="flex flex-wrap items-center gap-3 p-4">
               <div className="min-w-0 flex-1">
-                <p className="font-medium">{s.name}</p>
+                <p className="flex flex-wrap items-center gap-2 font-medium">
+                  {s.name}
+                  {s.salons?.is_demo && <DemoBadge />}
+                </p>
                 <p className="text-sm text-muted-foreground">
                   {s.title || "Barber"} · {s.salons?.name || "Unknown salon"}
                   {s.salons?.area || s.salons?.city
@@ -620,11 +754,27 @@ export function AdminStaff() {
                   onCheckedChange={(v) => m.mutate({ id: s.id, is_active: v })}
                   aria-label={`${s.is_active ? "Hide" : "Activate"} ${s.name}`}
                 />
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="text-destructive"
+                  aria-label={`Remove ${s.name}`}
+                  onClick={() => setRemoving({ id: s.id, name: s.name })}
+                >
+                  <Trash2 className="size-4" />
+                </Button>
               </div>
             </li>
           ))}
         </ul>
       )}
+      <RemoveDialog
+        target={removing}
+        onCancel={() => setRemoving(null)}
+        onConfirm={(id) => del.mutate(id)}
+        pending={del.isPending}
+        note="A barber with past bookings can't be removed — switch them off to hide them instead."
+      />
     </div>
   );
 }
@@ -777,5 +927,67 @@ export function AdminCommission() {
         </ul>
       )}
     </div>
+  );
+}
+
+function useRemoveRow(table: "staff" | "services", key: string[], after: () => void) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from(table).delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Removed");
+      qc.invalidateQueries({ queryKey: key });
+      qc.invalidateQueries({ queryKey: ["salon"] });
+    },
+    onError: (e) => {
+      const msg = errorMessage(e);
+      toast.error(
+        /foreign key|violates|still referenced/i.test(msg)
+          ? "This has bookings, so it can't be removed. Switch it off to hide it instead."
+          : msg,
+      );
+    },
+    onSettled: after,
+  });
+}
+
+function RemoveDialog({
+  target,
+  onCancel,
+  onConfirm,
+  pending,
+  note,
+}: {
+  target: { id: string; name: string } | null;
+  onCancel: () => void;
+  onConfirm: (id: string) => void;
+  pending: boolean;
+  note: string;
+}) {
+  return (
+    <AlertDialog open={!!target} onOpenChange={(o) => !o && onCancel()}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Remove {target?.name}?</AlertDialogTitle>
+          <AlertDialogDescription>{note}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            className="bg-destructive text-destructive-foreground"
+            disabled={pending}
+            onClick={(e) => {
+              e.preventDefault();
+              if (target) onConfirm(target.id);
+            }}
+          >
+            Remove
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
