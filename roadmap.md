@@ -13,4 +13,8 @@
 - [x] Add real +91 SMS OTP customer sign-in while preserving email/password and owner access (SMS delivery awaits provider setup)
 - [x] Persist registration name, phone, email and consent with customer/admin-only privacy
 - [x] Expand admin Customers with registration date, account status and booking history
-- [ ] Finish browser verification and final production build; unit tests passed and SMS setup checklist documented (paused: workspace credits exhausted)
+- [x] Final production build (Vercel, main @ 3b516a7) and logged-out browser check (home, salons, auth, admin login, protected-route redirect)
+- [x] SMS OTP setup checklist documented in docs/sms-otp-setup.md
+- [ ] Signed-in browser check (booking, history, owner dashboard, admin) — needs a test account
+- [ ] Connect an SMS provider in Lovable Cloud after DLT registration (owner action)
+- [ ] Approve at least one real salon so search shows listings (owner/admin action)
