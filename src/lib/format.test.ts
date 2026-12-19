@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { addDaysToDateString, formatINR, rupeesToPaise, sanitizeSearch, weekdayOfDateString } from "./format";
+import {
+  addDaysToDateString,
+  formatINR,
+  rupeesToPaise,
+  sanitizeSearch,
+  weekdayOfDateString,
+} from "./format";
 
 describe("money is handled as integer paise", () => {
   it("converts rupee input to paise without float errors", () => {

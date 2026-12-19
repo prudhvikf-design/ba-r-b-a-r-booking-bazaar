@@ -15,10 +15,14 @@ export function BookingRow({ b }: { b: BookingWithRefs }) {
       >
         <div className="grid size-14 shrink-0 place-items-center rounded-lg bg-accent text-center">
           <span className="text-[10px] uppercase text-muted-foreground">
-            {new Intl.DateTimeFormat("en-IN", { month: "short", timeZone: "Asia/Kolkata" }).format(new Date(b.start_at))}
+            {new Intl.DateTimeFormat("en-IN", { month: "short", timeZone: "Asia/Kolkata" }).format(
+              new Date(b.start_at),
+            )}
           </span>
           <span className="-mt-1 font-display text-xl font-bold text-primary">
-            {new Intl.DateTimeFormat("en-IN", { day: "numeric", timeZone: "Asia/Kolkata" }).format(new Date(b.start_at))}
+            {new Intl.DateTimeFormat("en-IN", { day: "numeric", timeZone: "Asia/Kolkata" }).format(
+              new Date(b.start_at),
+            )}
           </span>
         </div>
         <div className="min-w-0 flex-1">

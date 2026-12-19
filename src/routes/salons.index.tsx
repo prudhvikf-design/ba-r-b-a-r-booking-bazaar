@@ -4,7 +4,13 @@ import { useQuery } from "@tanstack/react-query";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { SalonCard } from "@/components/salon-card";
 import { CardGridSkeleton, EmptyState, ErrorState } from "@/components/states";
 import { citiesQuery, salonSearchQuery, type SalonSearch } from "@/lib/queries";
@@ -18,15 +24,27 @@ export const Route = createFileRoute("/salons/")({
     q: typeof s["q"] === "string" && s["q"] ? s["q"].slice(0, 60) : undefined,
     city: typeof s["city"] === "string" && s["city"] ? s["city"].slice(0, 60) : undefined,
     gender: GENDERS.includes(s["gender"] as SalonGender) ? (s["gender"] as SalonGender) : undefined,
-    category: typeof s["category"] === "string" && SERVICE_CATEGORIES.includes(s["category"]) ? s["category"] : undefined,
-    sort: SORTS.includes(s["sort"] as (typeof SORTS)[number]) ? (s["sort"] as SalonSearch["sort"]) : undefined,
+    category:
+      typeof s["category"] === "string" && SERVICE_CATEGORIES.includes(s["category"])
+        ? s["category"]
+        : undefined,
+    sort: SORTS.includes(s["sort"] as (typeof SORTS)[number])
+      ? (s["sort"] as SalonSearch["sort"])
+      : undefined,
   }),
   head: () => ({
     meta: [
       { title: "Find salons & barbers near you — BaRbaR" },
-      { name: "description", content: "Browse salons and barbers by city, area, service and price. Book online in seconds." },
+      {
+        name: "description",
+        content:
+          "Browse salons and barbers by city, area, service and price. Book online in seconds.",
+      },
       { property: "og:title", content: "Find salons & barbers near you — BaRbaR" },
-      { property: "og:description", content: "Browse salons and barbers by city, area, service and price." },
+      {
+        property: "og:description",
+        content: "Browse salons and barbers by city, area, service and price.",
+      },
     ],
   }),
   component: SalonsPage,
@@ -44,7 +62,8 @@ function SalonsPage() {
 
   useEffect(() => setQ(search.q ?? ""), [search.q]);
 
-  const update = (patch: Partial<SalonSearch>) => navigate({ search: (prev) => ({ ...prev, ...patch }), replace: true });
+  const update = (patch: Partial<SalonSearch>) =>
+    navigate({ search: (prev) => ({ ...prev, ...patch }), replace: true });
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
     update({ q: q.trim() || undefined });
@@ -61,7 +80,10 @@ function SalonsPage() {
 
       <form onSubmit={onSubmit} role="search" className="mt-6 flex gap-2">
         <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+          <Search
+            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden="true"
+          />
           <Input
             value={q}
             onChange={(e) => setQ(e.target.value)}
@@ -71,7 +93,9 @@ function SalonsPage() {
             maxLength={60}
           />
         </div>
-        <Button type="submit" variant="hero" size="lg">Search</Button>
+        <Button type="submit" variant="hero" size="lg">
+          Search
+        </Button>
         <Button
           type="button"
           variant="outline"
@@ -85,7 +109,10 @@ function SalonsPage() {
         </Button>
       </form>
 
-      <div id="filters" className={`mt-4 grid-cols-2 gap-3 md:grid md:grid-cols-4 ${showFilters ? "grid" : "hidden"}`}>
+      <div
+        id="filters"
+        className={`mt-4 grid-cols-2 gap-3 md:grid md:grid-cols-4 ${showFilters ? "grid" : "hidden"}`}
+      >
         <FilterSelect
           label="City"
           value={search.city}
@@ -110,8 +137,13 @@ function SalonsPage() {
         />
         <div className="space-y-1">
           <span className="text-xs font-medium text-muted-foreground">Sort by</span>
-          <Select value={search.sort ?? "rating"} onValueChange={(v) => update({ sort: v as SalonSearch["sort"] })}>
-            <SelectTrigger aria-label="Sort by"><SelectValue /></SelectTrigger>
+          <Select
+            value={search.sort ?? "rating"}
+            onValueChange={(v) => update({ sort: v as SalonSearch["sort"] })}
+          >
+            <SelectTrigger aria-label="Sort by">
+              <SelectValue />
+            </SelectTrigger>
             <SelectContent>
               <SelectItem value="rating">Top rated</SelectItem>
               <SelectItem value="price">Lowest price</SelectItem>
@@ -143,7 +175,9 @@ function SalonsPage() {
             description="Try another area, a different city or remove some filters."
             action={
               hasFilters ? (
-                <Button variant="outline" onClick={() => navigate({ search: {}, replace: true })}>Clear filters</Button>
+                <Button variant="outline" onClick={() => navigate({ search: {}, replace: true })}>
+                  Clear filters
+                </Button>
               ) : undefined
             }
           />
@@ -179,11 +213,15 @@ function FilterSelect({
     <div className="space-y-1">
       <span className="text-xs font-medium text-muted-foreground">{label}</span>
       <Select value={value ?? ALL} onValueChange={(v) => onChange(v === ALL ? undefined : v)}>
-        <SelectTrigger aria-label={label}><SelectValue /></SelectTrigger>
+        <SelectTrigger aria-label={label}>
+          <SelectValue />
+        </SelectTrigger>
         <SelectContent>
           <SelectItem value={ALL}>Any</SelectItem>
           {options.map((o) => (
-            <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+            <SelectItem key={o.value} value={o.value}>
+              {o.label}
+            </SelectItem>
           ))}
         </SelectContent>
       </Select>

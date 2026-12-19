@@ -15,7 +15,14 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { SlotPicker } from "@/components/booking/slot-picker";
 import { errorMessage } from "@/lib/errors";
 import { formatDateTime, formatLongDate, formatTime, istDateString } from "@/lib/format";
@@ -36,7 +43,10 @@ export function CancelBookingDialog({
   const [reason, setReason] = useState("");
   const m = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.rpc("cancel_booking", { _booking_id: bookingId, ...(reason.trim() ? { _reason: reason.trim() } : {}) });
+      const { error } = await supabase.rpc("cancel_booking", {
+        _booking_id: bookingId,
+        ...(reason.trim() ? { _reason: reason.trim() } : {}),
+      });
       if (error) throw error;
     },
     onSuccess: () => {
@@ -55,12 +65,19 @@ export function CancelBookingDialog({
         <AlertDialogHeader>
           <AlertDialogTitle>Cancel this booking?</AlertDialogTitle>
           <AlertDialogDescription>
-            Your appointment on {formatDateTime(when)} will be cancelled and the slot released. This can't be undone.
+            Your appointment on {formatDateTime(when)} will be cancelled and the slot released. This
+            can't be undone.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <div className="space-y-1.5">
           <Label htmlFor="cancel-reason">Reason (optional)</Label>
-          <Textarea id="cancel-reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} placeholder="e.g. Plans changed" />
+          <Textarea
+            id="cancel-reason"
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            maxLength={300}
+            placeholder="e.g. Plans changed"
+          />
         </div>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={m.isPending}>Keep booking</AlertDialogCancel>
@@ -134,14 +151,30 @@ export function RescheduleDialog({
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle className="font-display text-2xl">Reschedule</DialogTitle>
-          <DialogDescription>Pick a new date and time (IST). Your current slot is held until you confirm.</DialogDescription>
+          <DialogDescription>
+            Pick a new date and time (IST). Your current slot is held until you confirm.
+          </DialogDescription>
         </DialogHeader>
         {staffId && (
           <div className="flex gap-2 text-sm">
-            <Button size="sm" variant={keepStylist ? "default" : "outline"} onClick={() => { setKeepStylist(true); setSlot(null); }}>
+            <Button
+              size="sm"
+              variant={keepStylist ? "default" : "outline"}
+              onClick={() => {
+                setKeepStylist(true);
+                setSlot(null);
+              }}
+            >
               Keep {staffName ?? "same stylist"}
             </Button>
-            <Button size="sm" variant={!keepStylist ? "default" : "outline"} onClick={() => { setKeepStylist(false); setSlot(null); }}>
+            <Button
+              size="sm"
+              variant={!keepStylist ? "default" : "outline"}
+              onClick={() => {
+                setKeepStylist(false);
+                setSlot(null);
+              }}
+            >
               Any stylist
             </Button>
           </div>
@@ -157,9 +190,15 @@ export function RescheduleDialog({
           onChange={setSlot}
         />
         <DialogFooter className="gap-2">
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>Close</Button>
+          <Button variant="ghost" onClick={() => onOpenChange(false)}>
+            Close
+          </Button>
           <Button variant="hero" disabled={!slot || m.isPending} onClick={() => m.mutate()}>
-            {m.isPending ? "Saving…" : slot ? `Move to ${formatLongDate(slot)}, ${formatTime(slot)}` : "Choose a time"}
+            {m.isPending
+              ? "Saving…"
+              : slot
+                ? `Move to ${formatLongDate(slot)}, ${formatTime(slot)}`
+                : "Choose a time"}
           </Button>
         </DialogFooter>
       </DialogContent>

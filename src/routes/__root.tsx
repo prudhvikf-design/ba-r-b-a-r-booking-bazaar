@@ -87,9 +87,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { name: "theme-color", content: "#141310" },
       { title: "BaRbaR — Book salons & barbers in India" },
-      { name: "description", content: "Discover top salons and barbers near you and book appointments instantly." },
+      {
+        name: "description",
+        content: "Discover top salons and barbers near you and book appointments instantly.",
+      },
       { property: "og:title", content: "BaRbaR — Book salons & barbers in India" },
-      { property: "og:description", content: "Discover top salons and barbers near you and book appointments instantly." },
+      {
+        property: "og:description",
+        content: "Discover top salons and barbers near you and book appointments instantly.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -134,7 +140,10 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <AuthProvider>
-        <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground">
+        <a
+          href="#main"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground"
+        >
           Skip to content
         </a>
         <div className="flex min-h-screen flex-col">

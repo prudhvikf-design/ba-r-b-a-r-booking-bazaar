@@ -38,3 +38,4 @@ use the editor.
 - Admin UI access is verified by the `verifyAdminAccess` server function (bearer-validated, DB role check) on `/admin/login` and `/admin`; the first admin is granted once by the owner with a direct database insert, never via app code. Why: no client-trusted roles and no public self-assignment path.
 - Money is stored as integer paise and times are interpreted in Asia/Kolkata. Why: avoid float rounding and timezone drift.
 - Code must satisfy the strict tsconfig (`exactOptionalPropertyTypes`, bracket access on index signatures); omit optional RPC args with conditional spreads instead of passing `undefined`.
+- Customer email and consent live in `customer_details`, readable only by that customer or an admin; admin customer history comes only from the admin-checked `admin_list_customers` RPC. Why: salon owners need booking contacts but must not receive customers' private registration records.

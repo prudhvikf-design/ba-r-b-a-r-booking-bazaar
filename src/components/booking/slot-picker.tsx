@@ -3,7 +3,13 @@ import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/states";
 import { slotsQuery } from "@/lib/queries";
-import { addDaysToDateString, formatDateLabel, formatTime, istDateString, weekdayOfDateString } from "@/lib/format";
+import {
+  addDaysToDateString,
+  formatDateLabel,
+  formatTime,
+  istDateString,
+  weekdayOfDateString,
+} from "@/lib/format";
 import type { SalonHours } from "@/lib/types";
 
 const DAYS_AHEAD = 14;
@@ -35,9 +41,19 @@ export function SlotPicker({
   const slots = useQuery(slotsQuery(salonId, serviceId, staffId, date));
 
   const groups = useMemo(() => {
-    const g: Record<"Morning" | "Afternoon" | "Evening", string[]> = { Morning: [], Afternoon: [], Evening: [] };
+    const g: Record<"Morning" | "Afternoon" | "Evening", string[]> = {
+      Morning: [],
+      Afternoon: [],
+      Evening: [],
+    };
     for (const s of slots.data ?? []) {
-      const h = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hour12: false, timeZone: "Asia/Kolkata" }).format(new Date(s)));
+      const h = Number(
+        new Intl.DateTimeFormat("en-GB", {
+          hour: "2-digit",
+          hour12: false,
+          timeZone: "Asia/Kolkata",
+        }).format(new Date(s)),
+      );
       (h < 12 ? g.Morning : h < 17 ? g.Afternoon : g.Evening).push(s);
     }
     return g;
@@ -45,7 +61,11 @@ export function SlotPicker({
 
   return (
     <div>
-      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-2" role="radiogroup" aria-label="Choose a date">
+      <div
+        className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-2"
+        role="radiogroup"
+        aria-label="Choose a date"
+      >
         {days.map((d) => {
           const l = formatDateLabel(d);
           const closed = closedDays.has(weekdayOfDateString(d));
@@ -63,7 +83,9 @@ export function SlotPicker({
                 onChange(null);
               }}
               className={`flex w-16 shrink-0 flex-col items-center rounded-xl border px-2 py-2 text-sm transition disabled:cursor-not-allowed disabled:opacity-40 ${
-                selected ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:border-primary/60"
+                selected
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border bg-card hover:border-primary/60"
               }`}
             >
               <span className="text-xs uppercase">{l.day}</span>
@@ -79,7 +101,9 @@ export function SlotPicker({
           <p className="text-sm text-muted-foreground">Choose a service first.</p>
         ) : slots.isLoading ? (
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-            {Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-10" />)}
+            {Array.from({ length: 8 }).map((_, i) => (
+              <Skeleton key={i} className="h-10" />
+            ))}
           </div>
         ) : slots.isError ? (
           <ErrorState error={slots.error} onRetry={() => slots.refetch()} />
@@ -92,8 +116,14 @@ export function SlotPicker({
             {(Object.keys(groups) as (keyof typeof groups)[]).map((k) =>
               groups[k].length ? (
                 <div key={k}>
-                  <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">{k}</p>
-                  <div className="grid grid-cols-3 gap-2 sm:grid-cols-4" role="radiogroup" aria-label={`${k} times`}>
+                  <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                    {k}
+                  </p>
+                  <div
+                    className="grid grid-cols-3 gap-2 sm:grid-cols-4"
+                    role="radiogroup"
+                    aria-label={`${k} times`}
+                  >
                     {groups[k].map((s) => (
                       <button
                         key={s}
@@ -102,7 +132,9 @@ export function SlotPicker({
                         aria-checked={value === s}
                         onClick={() => onChange(s)}
                         className={`h-10 rounded-lg border text-sm font-medium transition ${
-                          value === s ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:border-primary/60"
+                          value === s
+                            ? "border-primary bg-primary text-primary-foreground"
+                            : "border-border bg-card hover:border-primary/60"
                         }`}
                       >
                         {formatTime(s)}

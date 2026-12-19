@@ -12,9 +12,15 @@ export const Route = createFileRoute("/_authenticated/bookings/")({
   head: () => ({
     meta: [
       { title: "My bookings — BaRbaR" },
-      { name: "description", content: "View, reschedule or cancel your upcoming and past salon appointments." },
+      {
+        name: "description",
+        content: "View, reschedule or cancel your upcoming and past salon appointments.",
+      },
       { property: "og:title", content: "My bookings — BaRbaR" },
-      { property: "og:description", content: "View, reschedule or cancel your salon appointments." },
+      {
+        property: "og:description",
+        content: "View, reschedule or cancel your salon appointments.",
+      },
     ],
   }),
   component: BookingsPage,
@@ -27,7 +33,9 @@ function BookingsPage() {
   const now = Date.now();
   const all = q.data ?? [];
   const upcoming = all
-    .filter((b) => ["pending", "confirmed"].includes(b.status) && new Date(b.end_at).getTime() > now)
+    .filter(
+      (b) => ["pending", "confirmed"].includes(b.status) && new Date(b.end_at).getTime() > now,
+    )
     .sort((a, b) => a.start_at.localeCompare(b.start_at));
   const past = all.filter((b) => !upcoming.includes(b));
   const list = tab === "upcoming" ? upcoming : past;
@@ -37,9 +45,16 @@ function BookingsPage() {
       <PageHeader
         title="My bookings"
         description="Your appointments, all in one place."
-        actions={<Button asChild variant="hero"><Link to="/salons">Book something new</Link></Button>}
+        actions={
+          <Button asChild variant="hero">
+            <Link to="/salons">Book something new</Link>
+          </Button>
+        }
       />
-      <div role="tablist" className="mb-5 inline-grid grid-cols-2 rounded-lg border border-border bg-muted p-1">
+      <div
+        role="tablist"
+        className="mb-5 inline-grid grid-cols-2 rounded-lg border border-border bg-muted p-1"
+      >
         {(["upcoming", "past"] as const).map((t) => (
           <button
             key={t}
@@ -60,15 +75,26 @@ function BookingsPage() {
         <EmptyState
           icon={<CalendarDays className="size-5" />}
           title={tab === "upcoming" ? "No upcoming bookings" : "No past bookings yet"}
-          description={tab === "upcoming" ? "Find a salon you like and grab a slot." : "Completed and cancelled bookings will show here."}
-          action={tab === "upcoming" ? <Button asChild variant="hero"><Link to="/salons">Explore salons</Link></Button> : undefined}
+          description={
+            tab === "upcoming"
+              ? "Find a salon you like and grab a slot."
+              : "Completed and cancelled bookings will show here."
+          }
+          action={
+            tab === "upcoming" ? (
+              <Button asChild variant="hero">
+                <Link to="/salons">Explore salons</Link>
+              </Button>
+            ) : undefined
+          }
         />
       ) : (
         <ul className="space-y-3">
-          {list.map((b) => <BookingRow key={b.id} b={b} />)}
+          {list.map((b) => (
+            <BookingRow key={b.id} b={b} />
+          ))}
         </ul>
       )}
     </div>
   );
 }
-

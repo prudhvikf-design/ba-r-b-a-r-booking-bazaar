@@ -12,5 +12,16 @@ export type BookingStatus = Database["public"]["Enums"]["booking_status"];
 export type SalonStatus = Database["public"]["Enums"]["salon_status"];
 export type SalonGender = Database["public"]["Enums"]["salon_gender"];
 
-export const CITIES = ["Bengaluru", "Mumbai", "New Delhi", "Hyderabad", "Pune", "Chennai", "Kolkata", "Ahmedabad", "Jaipur", "Kochi"];
+export const CITIES = [
+  "Bengaluru",
+  "Mumbai",
+  "New Delhi",
+  "Hyderabad",
+  "Pune",
+  "Chennai",
+  "Kolkata",
+  "Ahmedabad",
+  "Jaipur",
+  "Kochi",
+];
 export const SERVICE_CATEGORIES = ["Hair", "Beard", "Colour", "Spa", "Skin"];

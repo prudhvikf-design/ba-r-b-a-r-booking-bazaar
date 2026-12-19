@@ -12,7 +12,16 @@ import { DemoBadge, DemoNotice } from "@/components/status-badge";
 import { EmptyState, ErrorState } from "@/components/states";
 import { SlotPicker } from "@/components/booking/slot-picker";
 import { salonBySlugQuery } from "@/lib/queries";
-import { formatDuration, formatINR, formatLongDate, formatTime, initials, istDateString, addDaysToDateString, weekdayOfDateString } from "@/lib/format";
+import {
+  formatDuration,
+  formatINR,
+  formatLongDate,
+  formatTime,
+  initials,
+  istDateString,
+  addDaysToDateString,
+  weekdayOfDateString,
+} from "@/lib/format";
 import { errorMessage } from "@/lib/errors";
 
 export const Route = createFileRoute("/_authenticated/book/$slug")({
@@ -22,9 +31,15 @@ export const Route = createFileRoute("/_authenticated/book/$slug")({
   head: () => ({
     meta: [
       { title: "Book an appointment — BaRbaR" },
-      { name: "description", content: "Pick a service, stylist and time slot to book your salon appointment." },
+      {
+        name: "description",
+        content: "Pick a service, stylist and time slot to book your salon appointment.",
+      },
       { property: "og:title", content: "Book an appointment — BaRbaR" },
-      { property: "og:description", content: "Pick a service, stylist and time slot to book your salon appointment." },
+      {
+        property: "og:description",
+        content: "Pick a service, stylist and time slot to book your salon appointment.",
+      },
     ],
   }),
   component: BookPage,
@@ -81,15 +96,29 @@ function BookPage() {
     },
   });
 
-  if (isLoading) return <div className="container-page py-8"><Skeleton className="h-96 w-full" /></div>;
-  if (isError) return <div className="container-page py-8"><ErrorState error={error} onRetry={() => refetch()} /></div>;
+  if (isLoading)
+    return (
+      <div className="container-page py-8">
+        <Skeleton className="h-96 w-full" />
+      </div>
+    );
+  if (isError)
+    return (
+      <div className="container-page py-8">
+        <ErrorState error={error} onRetry={() => refetch()} />
+      </div>
+    );
   if (!salon || salon.status !== "active") {
     return (
       <div className="container-page py-10">
         <EmptyState
           title="Booking unavailable"
           description="This salon isn't accepting bookings right now."
-          action={<Button asChild variant="outline"><Link to="/salons">Browse salons</Link></Button>}
+          action={
+            <Button asChild variant="outline">
+              <Link to="/salons">Browse salons</Link>
+            </Button>
+          }
         />
       </div>
     );
@@ -100,7 +129,9 @@ function BookPage() {
   return (
     <div className="container-page py-6 pb-32 lg:pb-10">
       <Button asChild variant="ghost" size="sm" className="-ml-2">
-        <Link to="/salons/$slug" params={{ slug }}><ArrowLeft /> {salon.name}</Link>
+        <Link to="/salons/$slug" params={{ slug }}>
+          <ArrowLeft /> {salon.name}
+        </Link>
       </Button>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <h1 className="font-display text-3xl font-bold sm:text-4xl">Book at {salon.name}</h1>
@@ -118,14 +149,21 @@ function BookPage() {
                   type="button"
                   role="radio"
                   aria-checked={serviceId === s.id}
-                  onClick={() => { setServiceId(s.id); setSlot(null); }}
+                  onClick={() => {
+                    setServiceId(s.id);
+                    setSlot(null);
+                  }}
                   className={`flex items-center justify-between gap-4 rounded-xl border p-4 text-left transition ${
-                    serviceId === s.id ? "border-primary bg-accent" : "border-border bg-card hover:border-primary/50"
+                    serviceId === s.id
+                      ? "border-primary bg-accent"
+                      : "border-border bg-card hover:border-primary/50"
                   }`}
                 >
                   <div>
                     <p className="font-medium">{s.name}</p>
-                    <p className="text-sm text-muted-foreground">{s.category} · {formatDuration(s.duration_min)}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {s.category} · {formatDuration(s.duration_min)}
+                    </p>
                   </div>
                   <span className="font-semibold">{formatINR(s.price_paise)}</span>
                 </button>
@@ -135,12 +173,24 @@ function BookPage() {
 
           <Step n={2} title="Choose a stylist" subtitle="Optional" done={!!service}>
             <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Stylists">
-              <StylistOption selected={staffId === null} onClick={() => { setStaffId(null); setSlot(null); }} name="Any available stylist" sub="Fastest availability" icon={<Users className="size-5" />} />
+              <StylistOption
+                selected={staffId === null}
+                onClick={() => {
+                  setStaffId(null);
+                  setSlot(null);
+                }}
+                name="Any available stylist"
+                sub="Fastest availability"
+                icon={<Users className="size-5" />}
+              />
               {staff.map((st) => (
                 <StylistOption
                   key={st.id}
                   selected={staffId === st.id}
-                  onClick={() => { setStaffId(st.id); setSlot(null); }}
+                  onClick={() => {
+                    setStaffId(st.id);
+                    setSlot(null);
+                  }}
                   name={st.name}
                   sub={st.title ?? "Stylist"}
                   icon={<span className="font-display font-bold">{initials(st.name)}</span>}
@@ -163,7 +213,9 @@ function BookPage() {
           </Step>
 
           <Step n={4} title="Anything we should know?" subtitle="Optional" done={false}>
-            <Label htmlFor="notes" className="sr-only">Notes for the salon</Label>
+            <Label htmlFor="notes" className="sr-only">
+              Notes for the salon
+            </Label>
             <Textarea
               id="notes"
               value={notes}
@@ -179,17 +231,38 @@ function BookPage() {
           <div className="rounded-xl border border-primary/40 bg-card-gradient p-5 shadow-card">
             <h2 className="font-display text-xl font-bold">Your booking</h2>
             <dl className="mt-4 space-y-3 text-sm">
-              <Row label="Service" value={service ? `${service.name} (${formatDuration(service.duration_min)})` : "—"} />
+              <Row
+                label="Service"
+                value={service ? `${service.name} (${formatDuration(service.duration_min)})` : "—"}
+              />
               <Row label="Stylist" value={stylist ? stylist.name : "Any available"} />
-              <Row label="When" value={slot ? `${formatLongDate(slot)}, ${formatTime(slot)}` : "—"} />
+              <Row
+                label="When"
+                value={slot ? `${formatLongDate(slot)}, ${formatTime(slot)}` : "—"}
+              />
               <div className="gold-rule my-2" />
-              <Row label="Total (pay at salon)" value={service ? formatINR(service.price_paise) : "—"} strong />
+              <Row
+                label="Total (pay at salon)"
+                value={service ? formatINR(service.price_paise) : "—"}
+                strong
+              />
             </dl>
             <p className="mt-3 text-xs text-muted-foreground">
-              No payment needed now. The salon will confirm your request. Online payments are coming soon.
+              No payment needed now. The salon will confirm your request. Online payments are coming
+              soon.
             </p>
-            <Button variant="hero" size="xl" className="mt-5 hidden w-full lg:inline-flex" disabled={!canBook || book.isPending} onClick={() => book.mutate()}>
-              {salon.is_demo ? "Demo — booking disabled" : book.isPending ? "Booking…" : "Confirm booking"}
+            <Button
+              variant="hero"
+              size="xl"
+              className="mt-5 hidden w-full lg:inline-flex"
+              disabled={!canBook || book.isPending}
+              onClick={() => book.mutate()}
+            >
+              {salon.is_demo
+                ? "Demo — booking disabled"
+                : book.isPending
+                  ? "Booking…"
+                  : "Confirm booking"}
             </Button>
           </div>
         </aside>
@@ -198,10 +271,19 @@ function BookPage() {
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 p-3 backdrop-blur lg:hidden">
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1 text-sm">
-            <p className="truncate font-semibold">{service ? formatINR(service.price_paise) : "Choose a service"}</p>
-            <p className="truncate text-muted-foreground">{slot ? `${formatLongDate(slot)}, ${formatTime(slot)}` : "Pick a time"}</p>
+            <p className="truncate font-semibold">
+              {service ? formatINR(service.price_paise) : "Choose a service"}
+            </p>
+            <p className="truncate text-muted-foreground">
+              {slot ? `${formatLongDate(slot)}, ${formatTime(slot)}` : "Pick a time"}
+            </p>
           </div>
-          <Button variant="hero" size="lg" disabled={!canBook || book.isPending} onClick={() => book.mutate()}>
+          <Button
+            variant="hero"
+            size="lg"
+            disabled={!canBook || book.isPending}
+            onClick={() => book.mutate()}
+          >
             {salon.is_demo ? "Demo only" : book.isPending ? "Booking…" : "Confirm"}
           </Button>
         </div>
@@ -210,14 +292,30 @@ function BookPage() {
   );
 }
 
-function Step({ n, title, subtitle, done, children }: { n: number; title: string; subtitle?: string; done: boolean; children: React.ReactNode }) {
+function Step({
+  n,
+  title,
+  subtitle,
+  done,
+  children,
+}: {
+  n: number;
+  title: string;
+  subtitle?: string;
+  done: boolean;
+  children: React.ReactNode;
+}) {
   return (
     <section aria-labelledby={`step-${n}`}>
       <div className="mb-3 flex items-center gap-3">
-        <span className={`grid size-7 place-items-center rounded-full text-sm font-bold ${done ? "bg-primary text-primary-foreground" : "border border-primary/60 text-primary"}`}>
+        <span
+          className={`grid size-7 place-items-center rounded-full text-sm font-bold ${done ? "bg-primary text-primary-foreground" : "border border-primary/60 text-primary"}`}
+        >
           {done ? <Check className="size-4" aria-hidden="true" /> : n}
         </span>
-        <h2 id={`step-${n}`} className="font-display text-xl font-bold">{title}</h2>
+        <h2 id={`step-${n}`} className="font-display text-xl font-bold">
+          {title}
+        </h2>
         {subtitle && <span className="text-sm text-muted-foreground">{subtitle}</span>}
       </div>
       {children}
@@ -225,7 +323,19 @@ function Step({ n, title, subtitle, done, children }: { n: number; title: string
   );
 }
 
-function StylistOption({ selected, onClick, name, sub, icon }: { selected: boolean; onClick: () => void; name: string; sub: string; icon: React.ReactNode }) {
+function StylistOption({
+  selected,
+  onClick,
+  name,
+  sub,
+  icon,
+}: {
+  selected: boolean;
+  onClick: () => void;
+  name: string;
+  sub: string;
+  icon: React.ReactNode;
+}) {
   return (
     <button
       type="button"
@@ -234,7 +344,9 @@ function StylistOption({ selected, onClick, name, sub, icon }: { selected: boole
       onClick={onClick}
       className={`flex items-center gap-3 rounded-xl border p-3 text-left transition ${selected ? "border-primary bg-accent" : "border-border bg-card hover:border-primary/50"}`}
     >
-      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-gold-gradient text-primary-foreground">{icon}</span>
+      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-gold-gradient text-primary-foreground">
+        {icon}
+      </span>
       <span className="min-w-0">
         <span className="block truncate font-medium">{name}</span>
         <span className="block truncate text-sm text-muted-foreground">{sub}</span>
@@ -247,7 +359,9 @@ function Row({ label, value, strong }: { label: string; value: string; strong?: 
   return (
     <div className="flex justify-between gap-4">
       <dt className="text-muted-foreground">{label}</dt>
-      <dd className={`text-right ${strong ? "text-lg font-bold text-primary" : "font-medium"}`}>{value}</dd>
+      <dd className={`text-right ${strong ? "text-lg font-bold text-primary" : "font-medium"}`}>
+        {value}
+      </dd>
     </div>
   );
 }

@@ -25,17 +25,26 @@ export const salonSearchQuery = (s: SalonSearch) =>
         .eq("status", "active")
         .limit(100);
       if (s.city) query = query.ilike("city", s.city);
-      if (s.gender) query = query.in("gender", s.gender === "unisex" ? ["unisex"] : [s.gender, "unisex"]);
+      if (s.gender)
+        query = query.in("gender", s.gender === "unisex" ? ["unisex"] : [s.gender, "unisex"]);
       const q = s.q ? sanitizeSearch(s.q) : "";
-      if (q) query = query.or(`name.ilike.%${q}%,area.ilike.%${q}%,city.ilike.%${q}%,tagline.ilike.%${q}%`);
+      if (q)
+        query = query.or(
+          `name.ilike.%${q}%,area.ilike.%${q}%,city.ilike.%${q}%,tagline.ilike.%${q}%`,
+        );
       const { data, error } = await query;
       if (error) throw error;
       let rows = (data ?? []) as SalonListItem[];
       if (s.category) {
-        rows = rows.filter((r) => r.services.some((sv) => sv.is_active && sv.category === s.category));
+        rows = rows.filter((r) =>
+          r.services.some((sv) => sv.is_active && sv.category === s.category),
+        );
       }
       const minPrice = (r: SalonListItem) =>
-        Math.min(...r.services.filter((x) => x.is_active).map((x) => x.price_paise), Number.MAX_SAFE_INTEGER);
+        Math.min(
+          ...r.services.filter((x) => x.is_active).map((x) => x.price_paise),
+          Number.MAX_SAFE_INTEGER,
+        );
       if (s.sort === "price") rows.sort((a, b) => minPrice(a) - minPrice(b));
       else if (s.sort === "name") rows.sort((a, b) => a.name.localeCompare(b.name));
       else rows.sort((a, b) => Number(b.rating ?? 0) - Number(a.rating ?? 0));
@@ -68,7 +77,11 @@ export const citiesQuery = () =>
     },
   });
 
-export type SalonDetail = Salon & { salon_hours: SalonHours[]; services: Service[]; staff: Staff[] };
+export type SalonDetail = Salon & {
+  salon_hours: SalonHours[];
+  services: Service[];
+  staff: Staff[];
+};
 
 export const salonBySlugQuery = (slug: string) =>
   queryOptions({
@@ -89,7 +102,12 @@ export const salonBySlugQuery = (slug: string) =>
     },
   });
 
-export const slotsQuery = (salonId: string, serviceId: string | undefined, staffId: string | null, date: string) =>
+export const slotsQuery = (
+  salonId: string,
+  serviceId: string | undefined,
+  staffId: string | null,
+  date: string,
+) =>
   queryOptions({
     queryKey: ["slots", salonId, serviceId, staffId, date],
     enabled: !!serviceId,
@@ -129,7 +147,11 @@ export const bookingQuery = (id: string) =>
   queryOptions({
     queryKey: ["booking", id],
     queryFn: async () => {
-      const { data, error } = await supabase.from("bookings").select(BOOKING_SELECT).eq("id", id).maybeSingle();
+      const { data, error } = await supabase
+        .from("bookings")
+        .select(BOOKING_SELECT)
+        .eq("id", id)
+        .maybeSingle();
       if (error) throw error;
       return data;
     },
@@ -139,7 +161,11 @@ export const myProfileQuery = (userId: string) =>
   queryOptions({
     queryKey: ["profile", userId],
     queryFn: async () => {
-      const { data, error } = await supabase.from("profiles").select("*").eq("id", userId).maybeSingle();
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", userId)
+        .maybeSingle();
       if (error) throw error;
       return data;
     },

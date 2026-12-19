@@ -6,7 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { salonSchema } from "@/components/owner/register-salon";
 import { COVER_PRESETS } from "@/lib/salon-images";
 import { CITIES, type Salon, type SalonGender } from "@/lib/types";
@@ -42,7 +48,12 @@ export function SalonProfileForm({ salon }: { salon: Salon }) {
       }
       if (form.tagline.length > 160) throw new Error("Tagline must be under 160 characters");
       setErrors({});
-      const amenities = form.amenities.split(",").map((a) => a.trim()).filter(Boolean).slice(0, 12).map((a) => a.slice(0, 30));
+      const amenities = form.amenities
+        .split(",")
+        .map((a) => a.trim())
+        .filter(Boolean)
+        .slice(0, 12)
+        .map((a) => a.slice(0, 30));
       const { error } = await supabase
         .from("salons")
         .update({
@@ -70,28 +81,91 @@ export function SalonProfileForm({ salon }: { salon: Salon }) {
     onError: (e) => toast.error(errorMessage(e)),
   });
 
-  const set = (k: keyof ReturnType<typeof init>) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm({ ...form, [k]: e.target.value });
-  const err = (k: string) => errors[k] && <p role="alert" className="text-sm text-destructive">{errors[k]}</p>;
+  const set =
+    (k: keyof ReturnType<typeof init>) =>
+    (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+      setForm({ ...form, [k]: e.target.value });
+  const err = (k: string) =>
+    errors[k] && (
+      <p role="alert" className="text-sm text-destructive">
+        {errors[k]}
+      </p>
+    );
 
   return (
-    <form onSubmit={(e: FormEvent) => { e.preventDefault(); m.mutate(); }} noValidate className="grid gap-4 sm:grid-cols-2">
-      <div className="space-y-1.5 sm:col-span-2"><Label htmlFor="sp-name">Salon name</Label><Input id="sp-name" value={form.name} onChange={set("name")} />{err("name")}</div>
-      <div className="space-y-1.5 sm:col-span-2"><Label htmlFor="sp-tagline">Tagline</Label><Input id="sp-tagline" value={form.tagline} onChange={set("tagline")} maxLength={160} placeholder="e.g. Precision fades & beard care" /></div>
+    <form
+      onSubmit={(e: FormEvent) => {
+        e.preventDefault();
+        m.mutate();
+      }}
+      noValidate
+      className="grid gap-4 sm:grid-cols-2"
+    >
+      <div className="space-y-1.5 sm:col-span-2">
+        <Label htmlFor="sp-name">Salon name</Label>
+        <Input id="sp-name" value={form.name} onChange={set("name")} />
+        {err("name")}
+      </div>
+      <div className="space-y-1.5 sm:col-span-2">
+        <Label htmlFor="sp-tagline">Tagline</Label>
+        <Input
+          id="sp-tagline"
+          value={form.tagline}
+          onChange={set("tagline")}
+          maxLength={160}
+          placeholder="e.g. Precision fades & beard care"
+        />
+      </div>
       <div className="space-y-1.5">
         <Label htmlFor="sp-city">City</Label>
         <Select value={form.city} onValueChange={(v) => setForm({ ...form, city: v })}>
-          <SelectTrigger id="sp-city"><SelectValue /></SelectTrigger>
-          <SelectContent>{Array.from(new Set([...CITIES, form.city])).map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+          <SelectTrigger id="sp-city">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {Array.from(new Set([...CITIES, form.city])).map((c) => (
+              <SelectItem key={c} value={c}>
+                {c}
+              </SelectItem>
+            ))}
+          </SelectContent>
         </Select>
       </div>
-      <div className="space-y-1.5"><Label htmlFor="sp-area">Area</Label><Input id="sp-area" value={form.area} onChange={set("area")} />{err("area")}</div>
-      <div className="space-y-1.5 sm:col-span-2"><Label htmlFor="sp-addr">Street address</Label><Input id="sp-addr" value={form.address_line} onChange={set("address_line")} />{err("address_line")}</div>
-      <div className="space-y-1.5"><Label htmlFor="sp-pin">PIN code</Label><Input id="sp-pin" inputMode="numeric" maxLength={6} value={form.pincode} onChange={set("pincode")} />{err("pincode")}</div>
-      <div className="space-y-1.5"><Label htmlFor="sp-phone">Phone</Label><Input id="sp-phone" type="tel" value={form.phone} onChange={set("phone")} />{err("phone")}</div>
+      <div className="space-y-1.5">
+        <Label htmlFor="sp-area">Area</Label>
+        <Input id="sp-area" value={form.area} onChange={set("area")} />
+        {err("area")}
+      </div>
+      <div className="space-y-1.5 sm:col-span-2">
+        <Label htmlFor="sp-addr">Street address</Label>
+        <Input id="sp-addr" value={form.address_line} onChange={set("address_line")} />
+        {err("address_line")}
+      </div>
+      <div className="space-y-1.5">
+        <Label htmlFor="sp-pin">PIN code</Label>
+        <Input
+          id="sp-pin"
+          inputMode="numeric"
+          maxLength={6}
+          value={form.pincode}
+          onChange={set("pincode")}
+        />
+        {err("pincode")}
+      </div>
+      <div className="space-y-1.5">
+        <Label htmlFor="sp-phone">Phone</Label>
+        <Input id="sp-phone" type="tel" value={form.phone} onChange={set("phone")} />
+        {err("phone")}
+      </div>
       <div className="space-y-1.5">
         <Label htmlFor="sp-gender">Serves</Label>
-        <Select value={form.gender} onValueChange={(v) => setForm({ ...form, gender: v as SalonGender })}>
-          <SelectTrigger id="sp-gender"><SelectValue /></SelectTrigger>
+        <Select
+          value={form.gender}
+          onValueChange={(v) => setForm({ ...form, gender: v as SalonGender })}
+        >
+          <SelectTrigger id="sp-gender">
+            <SelectValue />
+          </SelectTrigger>
           <SelectContent>
             <SelectItem value="unisex">Everyone (unisex)</SelectItem>
             <SelectItem value="men">Men</SelectItem>
@@ -99,8 +173,25 @@ export function SalonProfileForm({ salon }: { salon: Salon }) {
           </SelectContent>
         </Select>
       </div>
-      <div className="space-y-1.5"><Label htmlFor="sp-amen">Amenities (comma separated)</Label><Input id="sp-amen" value={form.amenities} onChange={set("amenities")} placeholder="AC, UPI, Parking" /></div>
-      <div className="space-y-1.5 sm:col-span-2"><Label htmlFor="sp-desc">About</Label><Textarea id="sp-desc" rows={4} value={form.description} onChange={set("description")} maxLength={2000} /></div>
+      <div className="space-y-1.5">
+        <Label htmlFor="sp-amen">Amenities (comma separated)</Label>
+        <Input
+          id="sp-amen"
+          value={form.amenities}
+          onChange={set("amenities")}
+          placeholder="AC, UPI, Parking"
+        />
+      </div>
+      <div className="space-y-1.5 sm:col-span-2">
+        <Label htmlFor="sp-desc">About</Label>
+        <Textarea
+          id="sp-desc"
+          rows={4}
+          value={form.description}
+          onChange={set("description")}
+          maxLength={2000}
+        />
+      </div>
       <fieldset className="sm:col-span-2">
         <legend className="mb-2 text-sm font-medium">Cover photo</legend>
         <div className="grid grid-cols-3 gap-3" role="radiogroup">
@@ -114,13 +205,26 @@ export function SalonProfileForm({ salon }: { salon: Salon }) {
               onClick={() => setForm({ ...form, cover_image: p.key })}
               className={`overflow-hidden rounded-lg border-2 transition ${form.cover_image === p.key ? "border-primary" : "border-transparent opacity-70 hover:opacity-100"}`}
             >
-              <img src={p.src} alt="" loading="lazy" width={1200} height={800} className="aspect-[3/2] w-full object-cover" />
+              <img
+                src={p.src}
+                alt=""
+                loading="lazy"
+                width={1200}
+                height={800}
+                className="aspect-[3/2] w-full object-cover"
+              />
             </button>
           ))}
         </div>
-        <p className="mt-2 text-xs text-muted-foreground">Uploading your own photos is coming soon.</p>
+        <p className="mt-2 text-xs text-muted-foreground">
+          Uploading your own photos is coming soon.
+        </p>
       </fieldset>
-      <div className="sm:col-span-2"><Button type="submit" variant="hero" disabled={m.isPending}>{m.isPending ? "Saving…" : "Save profile"}</Button></div>
+      <div className="sm:col-span-2">
+        <Button type="submit" variant="hero" disabled={m.isPending}>
+          {m.isPending ? "Saving…" : "Save profile"}
+        </Button>
+      </div>
     </form>
   );
 }
