@@ -1,5 +1,6 @@
 # BaRbaR roadmap
 
+## Existing application baseline
 - [x] Backend schema, roles, RLS, booking RPCs, demo seed
 - [x] Landing, auth, search, salon detail, booking flow, bookings history, profile
 - [x] Owner dashboard (profile, services, staff, hours, appointments)
@@ -15,6 +16,22 @@
 - [x] Expand admin Customers with registration date, account status and booking history
 - [x] Final production build (Vercel, main @ 3b516a7) and logged-out browser check (home, salons, auth, admin login, protected-route redirect)
 - [x] SMS OTP setup checklist documented in docs/sms-otp-setup.md
+
+## Added from complete application requirements
+- [x] Commit full requirements in docs/COMPLETE_APPLICATION_REQUIREMENTS.md
+- [x] Add migration 0005 for service categories, staff-to-service assignment, offers, payments and payment modes (online/pay-at-salon/cash/UPI), reviews with text/photo/video fields and five/ten rating scale, tips, salon costs, approval requests, daily report storage, audit logs, and RLS policies
+- [ ] Connect new tables to owner/customer/admin UI and verified end-to-end workflows
+- [ ] Implement scheduled daily-report generation and audit-event triggers
+- [ ] Implement media upload/storage policies for review photos/videos and staff portfolios
+- [ ] Implement real online payment provider integration and server-side payment verification
+- [ ] Ensure staff-to-service assignments enforce same-salon ownership in database policies
+- [ ] Complete employee-wise daily/weekly/monthly revenue, services, tips, rating and appointment reporting in owner dashboard
+- [ ] Add location/distance-based search and salon/service filters as requirements specify
+- [ ] Add customer completion-time preferences to booking flow and owner booking details
+- [ ] Run migration against target Supabase project, then run lint, tests, production build and signed-in workflow QA
+
+## External setup / owner actions
 - [ ] Signed-in browser check (booking, history, owner dashboard, admin) — needs a test account
 - [ ] Connect an SMS provider in Lovable Cloud after DLT registration (owner action)
 - [ ] Approve at least one real salon so search shows listings (owner/admin action)
+- [ ] Configure payment provider credentials securely in deployment environment (never commit secrets)
