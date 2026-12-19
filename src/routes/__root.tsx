@@ -85,7 +85,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { name: "theme-color", content: "#0b1324" },
+      { name: "theme-color", content: "#f3faff" },
       { title: "BaRbaR — Book salons & barbers in India" },
       { name: "description", content: "Discover top salons and barbers near you and book appointments instantly." },
       { property: "og:title", content: "BaRbaR — Book salons & barbers in India" },
