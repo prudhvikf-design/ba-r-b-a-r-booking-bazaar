@@ -37,3 +37,38 @@ export function validationErrors(error: z.ZodError): Record<string, string> {
   });
   return errors;
 }
+
+export const SMS_UNAVAILABLE =
+  "Mobile OTP is not switched on yet. Please use Email OTP for now — it works the same way.";
+
+/** Sign-in with a code for an email or number that has no account yet. */
+export function isNoAccountError(message: string): boolean {
+  return /signups? not allowed|user not found/i.test(message);
+}
+
+export function codeRequestError(kind: "email" | "phone", message: string): string {
+  if (
+    kind === "phone" &&
+    /unsupported.*provider|provider.*(disabled|not enabled|unsupported)|phone.*(disabled|not enabled)|otp_disabled|signups? not allowed/i.test(
+      message,
+    )
+  ) {
+    return SMS_UNAVAILABLE;
+  }
+  if (/rate limit|too many|security purposes|after \d+ seconds/i.test(message)) {
+    return "Please wait a minute before asking for another code.";
+  }
+  if (/sending.*(sms|email)|smtp|twilio/i.test(message)) {
+    return kind === "email"
+      ? "We couldn't send the email just now. Please try again in a moment."
+      : "We couldn't send the SMS just now. Please try again or use Email OTP.";
+  }
+  return message;
+}
+
+export function codeVerifyError(message: string): string {
+  if (/expired|invalid|otp/i.test(message)) {
+    return "That code is wrong or has expired. Check it, or tap Resend code.";
+  }
+  return message;
+}

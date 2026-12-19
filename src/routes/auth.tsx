@@ -17,11 +17,22 @@ import {
   emailSignupSchema,
   indianPhoneSchema,
   validationErrors,
+  SMS_UNAVAILABLE,
+  isNoAccountError,
+  codeRequestError,
+  codeVerifyError,
 } from "@/lib/customer-auth";
 import heroImg from "@/assets/hero-barber.jpg";
 
 type Mode = "signin" | "signup" | "forgot";
-type SignInMethod = "email" | "phone";
+type SignInMethod = "emailCode" | "phone" | "password";
+type CodeTarget = { kind: "email" | "phone"; value: string };
+
+const METHOD_LABEL: Record<SignInMethod, string> = {
+  emailCode: "Email OTP",
+  phone: "Mobile OTP",
+  password: "Password",
+};
 
 export const Route = createFileRoute("/auth")({
   validateSearch: (
@@ -36,12 +47,12 @@ export const Route = createFileRoute("/auth")({
       {
         name: "description",
         content:
-          "Sign in with an Indian mobile number and SMS code, or use email, to book salon and barber appointments across India.",
+          "Sign in or register with a one-time code sent to your email or Indian mobile number to book salon and barber appointments across India.",
       },
       { property: "og:title", content: "Customer sign in or register — BaRbaR" },
       {
         property: "og:description",
-        content: "Use mobile OTP or email to book and manage salon appointments across India.",
+        content: "Use an email or mobile OTP to book and manage salon appointments across India.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -55,14 +66,16 @@ function AuthPage() {
   const navigate = useNavigate();
   const { user, loading } = useAuth();
   const [mode, setMode] = useState<Mode>(search.mode ?? "signin");
-  const [method, setMethod] = useState<SignInMethod>("email");
+  const [method, setMethod] = useState<SignInMethod>("emailCode");
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [notice, setNotice] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
-  const [otpPhone, setOtpPhone] = useState<string | null>(null);
+  const [codeTarget, setCodeTarget] = useState<CodeTarget | null>(null);
   const [otp, setOtp] = useState("");
   const [otpVerified, setOtpVerified] = useState(false);
-  // null while unknown; false when the backend has phone sign-in switched off.
+  const [resendIn, setResendIn] = useState(0);
+  // null while unknown; false when the backend has SMS sign-in switched off.
   const [smsEnabled, setSmsEnabled] = useState<boolean | null>(null);
   const [form, setForm] = useState({
     fullName: "",
@@ -88,89 +101,149 @@ function AuthPage() {
   }, []);
 
   useEffect(() => {
-    // Phone registration must save its validated profile details before leaving this page.
-    if (!loading && user && !otpPhone) navigate({ to: target, replace: true });
-  }, [user, loading, navigate, target, otpPhone]);
+    if (resendIn <= 0) return;
+    const timer = setTimeout(() => setResendIn((n) => n - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [resendIn]);
+
+  useEffect(() => {
+    // While a code is being entered, the verify step decides where to go next
+    // (phone registration must save its profile details first).
+    if (!loading && user && !codeTarget) navigate({ to: target, replace: true });
+  }, [user, loading, navigate, target, codeTarget]);
 
   const set = (key: keyof typeof form) => (event: React.ChangeEvent<HTMLInputElement>) =>
     setForm((current) => ({ ...current, [key]: event.target.value }));
 
-  const changeMode = (next: Mode) => {
-    setMode(next);
-    setErrors({});
-    setSentTo(null);
-    setOtpPhone(null);
+  const resetCode = () => {
+    setCodeTarget(null);
     setOtp("");
     setOtpVerified(false);
   };
 
-  const requestPhoneCode = async () => {
+  const changeMode = (next: Mode) => {
+    setMode(next);
     setErrors({});
-    let phone: string;
-    let registration: { fullName: string; email: string } | null = null;
+    setNotice(null);
+    setSentTo(null);
+    resetCode();
+  };
+
+  const changeMethod = (next: SignInMethod) => {
+    setMethod(next);
+    setErrors({});
+    setNotice(null);
+  };
+
+  /** Sign-in found no account: move to Register with what was typed, instead of a dead end. */
+  const offerRegistration = (kind: "email" | "phone", value: string) => {
+    setMode("signup");
+    resetCode();
+    setNotice(
+      `No account yet for ${value}. Add your details below to create one — we'll send a code to ${
+        kind === "email" ? "this email" : "this number"
+      }.`,
+    );
+  };
+
+  const requestCode = async (kind: "email" | "phone") => {
+    setErrors({});
+    let value: string;
+    let registration: { fullName: string; email: string; phone: string } | null = null;
     if (mode === "signup") {
       const parsed = customerRegistrationSchema.safeParse(form);
       if (!parsed.success) {
         setErrors(validationErrors(parsed.error));
         return;
       }
-      phone = parsed.data.phone;
       registration = parsed.data;
+      value = kind === "email" ? parsed.data.email : parsed.data.phone;
+    } else if (kind === "email") {
+      const parsed = customerEmailSchema.safeParse(form.email);
+      if (!parsed.success) {
+        setErrors({ email: parsed.error.issues[0]!.message });
+        return;
+      }
+      value = parsed.data;
     } else {
       const parsed = indianPhoneSchema.safeParse(form.phone);
       if (!parsed.success) {
         setErrors({ phone: parsed.error.issues[0]!.message });
         return;
       }
-      phone = parsed.data;
+      value = parsed.data;
+    }
+    if (kind === "phone" && smsEnabled === false) {
+      toast.error(SMS_UNAVAILABLE);
+      return;
     }
     setBusy(true);
     try {
-      const options = registration
+      const data = registration
         ? {
-            shouldCreateUser: true,
-            channel: "sms" as const,
-            data: {
-              full_name: registration.fullName,
-              email: registration.email,
-              phone,
-              terms_accepted: true,
-            },
+            full_name: registration.fullName,
+            email: registration.email,
+            phone: registration.phone,
+            terms_accepted: true,
           }
-        : { shouldCreateUser: false, channel: "sms" as const };
-      const { error } = await supabase.auth.signInWithOtp({ phone, options });
+        : undefined;
+      const { error } =
+        kind === "email"
+          ? await supabase.auth.signInWithOtp({
+              email: value,
+              options: {
+                shouldCreateUser: !!registration,
+                emailRedirectTo: `${window.location.origin}${target}`,
+                ...(data ? { data } : {}),
+              },
+            })
+          : await supabase.auth.signInWithOtp({
+              phone: value,
+              options: {
+                shouldCreateUser: !!registration,
+                channel: "sms",
+                ...(data ? { data } : {}),
+              },
+            });
       if (error) throw error;
-      setOtpPhone(phone);
+      setCodeTarget({ kind, value });
       setOtp("");
       setOtpVerified(false);
-      toast.success("Your authentication provider sent an SMS code.");
+      setResendIn(60);
+      setNotice(null);
+      toast.success(kind === "email" ? "Code sent. Check your email." : "Code sent by SMS.");
     } catch (error) {
-      toast.error(phoneAuthError(error));
+      const message = errorMessage(error);
+      if (isNoAccountError(message) && !registration && (kind === "email" || smsEnabled === true)) {
+        offerRegistration(kind, value);
+      } else {
+        toast.error(codeRequestError(kind, message));
+      }
     } finally {
       setBusy(false);
     }
   };
 
-  const verifyPhoneCode = async (event: FormEvent<HTMLFormElement>) => {
+  const verifyCode = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setErrors({});
-    if (!otpPhone) return;
+    if (!codeTarget) return;
     if (!otpVerified && !/^\d{6}$/.test(otp)) {
-      setErrors({ otp: "Enter the 6-digit code from the SMS" });
+      setErrors({ otp: "Enter the 6-digit code" });
       return;
     }
     setBusy(true);
     try {
       if (!otpVerified) {
-        const { error } = await supabase.auth.verifyOtp({
-          phone: otpPhone,
-          token: otp,
-          type: "sms",
-        });
+        const { error } =
+          codeTarget.kind === "email"
+            ? await supabase.auth.verifyOtp({ email: codeTarget.value, token: otp, type: "email" })
+            : await supabase.auth.verifyOtp({ phone: codeTarget.value, token: otp, type: "sms" });
         if (error) throw error;
         setOtpVerified(true);
       }
-      if (mode === "signup") {
+      if (mode === "signup" && codeTarget.kind === "phone") {
+        // Email registrations save name, phone and consent when the account is created.
         const registration = customerRegistrationSchema.parse(form);
         const { error } = await supabase.rpc("complete_customer_registration", {
           _full_name: registration.fullName,
@@ -179,19 +252,18 @@ function AuthPage() {
         });
         if (error) throw error;
       }
-      setOtp("");
-      setOtpPhone(null);
-      toast.success(mode === "signup" ? "Your customer account is ready." : "Welcome back!");
+      resetCode();
+      toast.success(mode === "signup" ? "Your account is ready." : "Welcome back!");
       await navigate({ to: target, replace: true });
     } catch (error) {
-      toast.error(errorMessage(error));
+      toast.error(codeVerifyError(errorMessage(error)));
+      setOtp("");
     } finally {
       setBusy(false);
-      setOtp("");
     }
   };
 
-  const onEmailSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  const onPasswordSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setErrors({});
     setBusy(true);
@@ -251,6 +323,54 @@ function AuthPage() {
     }
   };
 
+  const nameField = (
+    <Field id="fullName" label="Full name" error={errors["fullName"]}>
+      <Input
+        id="fullName"
+        autoComplete="name"
+        maxLength={100}
+        value={form.fullName}
+        onChange={set("fullName")}
+        placeholder="Aarav Sharma"
+      />
+    </Field>
+  );
+  const emailField = (
+    <Field id="email" label="Email address" error={errors["email"]}>
+      <Input
+        id="email"
+        type="email"
+        autoComplete="email"
+        maxLength={255}
+        value={form.email}
+        onChange={set("email")}
+        placeholder="you@example.com"
+      />
+    </Field>
+  );
+  const phoneField = (
+    <Field id="phone" label="Indian mobile number" error={errors["phone"]}>
+      <Input
+        id="phone"
+        type="tel"
+        inputMode="tel"
+        autoComplete="tel"
+        maxLength={20}
+        value={form.phone}
+        onChange={set("phone")}
+        placeholder="+91 98765 43210"
+      />
+    </Field>
+  );
+  const consentField = (
+    <ConsentField
+      checked={form.termsAccepted}
+      onChange={(checked) => setForm({ ...form, termsAccepted: checked })}
+      error={errors["termsAccepted"]}
+      phone={method === "phone"}
+    />
+  );
+
   return (
     <div className="grid min-h-[calc(100vh-4rem)] lg:grid-cols-2">
       <div className="relative hidden lg:block">
@@ -287,23 +407,29 @@ function AuthPage() {
                 Back to sign in
               </Button>
             </div>
-          ) : otpPhone ? (
+          ) : codeTarget ? (
             <div className="rounded-xl border border-border bg-card p-6 sm:p-8">
-              <MessageSquareText className="size-9 text-primary" aria-hidden="true" />
-              <h1 className="mt-4 font-display text-3xl font-bold">Enter SMS code</h1>
+              {codeTarget.kind === "email" ? (
+                <MailCheck className="size-9 text-primary" aria-hidden="true" />
+              ) : (
+                <MessageSquareText className="size-9 text-primary" aria-hidden="true" />
+              )}
+              <h1 className="mt-4 font-display text-3xl font-bold">Enter your code</h1>
               <p className="mt-2 text-sm text-muted-foreground">
-                Enter the 6-digit code sent to{" "}
-                <span className="font-medium text-foreground">{otpPhone}</span>. Codes expire and
-                are never stored by BaRbaR.
+                We sent a 6-digit code to{" "}
+                <span className="font-medium text-foreground">{codeTarget.value}</span>.
+                {codeTarget.kind === "email" &&
+                  " If the email shows a sign-in link instead, tapping it works too."}
               </p>
-              <form onSubmit={verifyPhoneCode} className="mt-6 space-y-5">
+              <form onSubmit={verifyCode} className="mt-6 space-y-5">
                 <div className="space-y-2">
-                  <Label htmlFor="customer-otp">One-time password</Label>
+                  <Label htmlFor="customer-otp">One-time code</Label>
                   <InputOTP
                     id="customer-otp"
-                    aria-label="Six-digit SMS code"
+                    aria-label="Six-digit code"
                     autoComplete="one-time-code"
                     inputMode="numeric"
+                    autoFocus
                     maxLength={6}
                     value={otp}
                     onChange={(value) => setOtp(value.replace(/\D/g, "").slice(0, 6))}
@@ -344,19 +470,19 @@ function AuthPage() {
                 <div className="flex flex-wrap justify-between gap-3 text-sm">
                   <button
                     type="button"
-                    className="text-primary hover:underline disabled:opacity-50"
-                    disabled={busy || otpVerified}
-                    onClick={() => void requestPhoneCode()}
+                    className="text-primary hover:underline disabled:opacity-50 disabled:no-underline"
+                    disabled={busy || otpVerified || resendIn > 0}
+                    onClick={() => void requestCode(codeTarget.kind)}
                   >
-                    Resend code
+                    {resendIn > 0 ? `Resend code in ${resendIn}s` : "Resend code"}
                   </button>
                   <button
                     type="button"
                     className="text-muted-foreground hover:text-foreground disabled:opacity-50"
                     disabled={busy || otpVerified}
-                    onClick={() => changeMode(mode)}
+                    onClick={resetCode}
                   >
-                    Change number
+                    {codeTarget.kind === "email" ? "Change email" : "Change number"}
                   </button>
                 </div>
               </form>
@@ -408,86 +534,51 @@ function AuthPage() {
                   <div
                     role="tablist"
                     aria-label="Sign-in method"
-                    className="mt-3 grid grid-cols-2 gap-2"
+                    className="mt-3 grid grid-cols-3 gap-2"
                   >
-                    {(["email", "phone"] as const).map((item) => (
+                    {(["emailCode", "phone", "password"] as const).map((item) => (
                       <button
                         key={item}
                         role="tab"
                         aria-selected={method === item}
-                        onClick={() => {
-                          setMethod(item);
-                          setErrors({});
-                        }}
-                        className={`rounded-md border px-3 py-2 text-sm font-medium transition ${method === item ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground"}`}
+                        onClick={() => changeMethod(item)}
+                        className={`rounded-md border px-2 py-2 text-sm font-medium transition ${method === item ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground"}`}
                       >
-                        {item === "email" ? "Email" : "Mobile (OTP)"}
+                        {METHOD_LABEL[item]}
                       </button>
                     ))}
                   </div>
                 </>
               )}
 
-              {method === "phone" && mode !== "forgot" ? (
+              {notice && (
+                <p
+                  role="status"
+                  className="mt-4 rounded-md border border-primary/40 bg-accent px-3 py-2 text-sm text-accent-foreground"
+                >
+                  {notice}
+                </p>
+              )}
+
+              {mode !== "forgot" && method !== "password" ? (
                 <form
                   onSubmit={(event) => {
                     event.preventDefault();
-                    void requestPhoneCode();
+                    void requestCode(method === "phone" ? "phone" : "email");
                   }}
                   noValidate
                   className="mt-6 space-y-4"
                 >
-                  {mode === "signup" && (
-                    <>
-                      <Field id="fullName" label="Full name" error={errors["fullName"]}>
-                        <Input
-                          id="fullName"
-                          autoComplete="name"
-                          maxLength={100}
-                          value={form.fullName}
-                          onChange={set("fullName")}
-                          placeholder="Aarav Sharma"
-                        />
-                      </Field>
-                      <Field id="email" label="Email address" error={errors["email"]}>
-                        <Input
-                          id="email"
-                          type="email"
-                          autoComplete="email"
-                          maxLength={255}
-                          value={form.email}
-                          onChange={set("email")}
-                          placeholder="you@example.com"
-                        />
-                      </Field>
-                    </>
-                  )}
-                  <Field id="phone" label="Indian mobile number" error={errors["phone"]}>
-                    <Input
-                      id="phone"
-                      type="tel"
-                      inputMode="tel"
-                      autoComplete="tel"
-                      maxLength={20}
-                      value={form.phone}
-                      onChange={set("phone")}
-                      placeholder="+91 98765 43210"
-                    />
-                  </Field>
-                  {mode === "signup" && (
-                    <ConsentField
-                      checked={form.termsAccepted}
-                      onChange={(checked) => setForm({ ...form, termsAccepted: checked })}
-                      error={errors["termsAccepted"]}
-                      phone
-                    />
-                  )}
-                  {smsEnabled === false && (
+                  {mode === "signup" && nameField}
+                  {(mode === "signup" || method === "emailCode") && emailField}
+                  {(mode === "signup" || method === "phone") && phoneField}
+                  {mode === "signup" && consentField}
+                  {method === "phone" && smsEnabled === false && (
                     <p
                       role="status"
                       className="rounded-md border border-border bg-muted/50 p-3 text-sm text-muted-foreground"
                     >
-                      Mobile OTP sign-in is coming soon. Please use email for now.
+                      {SMS_UNAVAILABLE}
                     </p>
                   )}
                   <Button
@@ -495,61 +586,30 @@ function AuthPage() {
                     variant="hero"
                     size="lg"
                     className="w-full"
-                    disabled={busy || smsEnabled === false}
+                    disabled={busy || (method === "phone" && smsEnabled === false)}
                   >
-                    {busy ? "Requesting code…" : "Send SMS code"}
+                    {busy
+                      ? "Sending code…"
+                      : method === "phone"
+                        ? "Send code by SMS"
+                        : "Send code to email"}
                   </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    className="w-full"
-                    onClick={() => {
-                      setMethod("email");
-                      setErrors({});
-                    }}
-                  >
-                    Use email instead
-                  </Button>
+                  {method === "phone" && smsEnabled === false && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="w-full"
+                      onClick={() => changeMethod("emailCode")}
+                    >
+                      Use email OTP instead
+                    </Button>
+                  )}
                 </form>
               ) : (
-                <form onSubmit={onEmailSubmit} noValidate className="mt-6 space-y-4">
-                  {mode === "signup" && (
-                    <Field id="fullName" label="Full name" error={errors["fullName"]}>
-                      <Input
-                        id="fullName"
-                        autoComplete="name"
-                        maxLength={100}
-                        value={form.fullName}
-                        onChange={set("fullName")}
-                        placeholder="Aarav Sharma"
-                      />
-                    </Field>
-                  )}
-                  <Field id="email" label="Email" error={errors["email"]}>
-                    <Input
-                      id="email"
-                      type="email"
-                      autoComplete="email"
-                      maxLength={255}
-                      value={form.email}
-                      onChange={set("email")}
-                      placeholder="you@example.com"
-                    />
-                  </Field>
-                  {mode === "signup" && (
-                    <Field id="phone" label="Indian mobile number" error={errors["phone"]}>
-                      <Input
-                        id="phone"
-                        type="tel"
-                        inputMode="tel"
-                        autoComplete="tel"
-                        maxLength={20}
-                        value={form.phone}
-                        onChange={set("phone")}
-                        placeholder="+91 98765 43210"
-                      />
-                    </Field>
-                  )}
+                <form onSubmit={onPasswordSubmit} noValidate className="mt-6 space-y-4">
+                  {mode === "signup" && nameField}
+                  {emailField}
+                  {mode === "signup" && phoneField}
                   {mode !== "forgot" && (
                     <Field id="password" label="Password" error={errors["password"]}>
                       <Input
@@ -562,13 +622,7 @@ function AuthPage() {
                       />
                     </Field>
                   )}
-                  {mode === "signup" && (
-                    <ConsentField
-                      checked={form.termsAccepted}
-                      onChange={(checked) => setForm({ ...form, termsAccepted: checked })}
-                      error={errors["termsAccepted"]}
-                    />
-                  )}
+                  {mode === "signup" && consentField}
                   {mode === "signin" && (
                     <button
                       type="button"
@@ -600,7 +654,7 @@ function AuthPage() {
                 </form>
               )}
 
-              {mode !== "forgot" && method === "email" && (
+              {mode !== "forgot" && (
                 <>
                   <div className="my-6 flex items-center gap-3 text-xs uppercase tracking-wider text-muted-foreground">
                     <span className="h-px flex-1 bg-border" /> or{" "}
@@ -639,21 +693,6 @@ async function isPhoneSignInEnabled(): Promise<boolean | null> {
   } catch {
     return null;
   }
-}
-
-function phoneAuthError(error: unknown): string {
-  const message = errorMessage(error);
-  if (
-    /unsupported provider|phone.*(disabled|not enabled)|provider.*(disabled|not enabled)/i.test(
-      message,
-    )
-  ) {
-    return "SMS sign-in is not configured yet. Please use email sign-in instead.";
-  }
-  if (/signups not allowed|shouldCreateUser/i.test(message)) {
-    return "No customer account was found for this number. Choose Register first.";
-  }
-  return message;
 }
 
 function ConsentField({
