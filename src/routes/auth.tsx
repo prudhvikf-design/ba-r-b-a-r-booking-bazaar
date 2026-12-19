@@ -62,6 +62,8 @@ function AuthPage() {
   const [otpPhone, setOtpPhone] = useState<string | null>(null);
   const [otp, setOtp] = useState("");
   const [otpVerified, setOtpVerified] = useState(false);
+  // null while unknown; false when the backend has phone sign-in switched off.
+  const [smsEnabled, setSmsEnabled] = useState<boolean | null>(null);
   const [form, setForm] = useState({
     fullName: "",
     email: "",
@@ -74,6 +76,16 @@ function AuthPage() {
   useEffect(() => {
     if (search.mode) setMode(search.mode);
   }, [search.mode]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void isPhoneSignInEnabled().then((enabled) => {
+      if (!cancelled) setSmsEnabled(enabled);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     // Phone registration must save its validated profile details before leaving this page.
@@ -470,12 +482,21 @@ function AuthPage() {
                       phone
                     />
                   )}
-                  <p className="rounded-md border border-border bg-muted/50 p-3 text-xs text-muted-foreground">
-                    This requests a real code from BaRbaR's SMS provider. Phone sign-in and SMS
-                    delivery must be configured; otherwise no code is sent and you can use email
-                    instead.
-                  </p>
-                  <Button type="submit" variant="hero" size="lg" className="w-full" disabled={busy}>
+                  {smsEnabled === false && (
+                    <p
+                      role="status"
+                      className="rounded-md border border-border bg-muted/50 p-3 text-sm text-muted-foreground"
+                    >
+                      Mobile OTP sign-in is coming soon. Please use email for now.
+                    </p>
+                  )}
+                  <Button
+                    type="submit"
+                    variant="hero"
+                    size="lg"
+                    className="w-full"
+                    disabled={busy || smsEnabled === false}
+                  >
                     {busy ? "Requesting code…" : "Send SMS code"}
                   </Button>
                   <Button
@@ -601,6 +622,23 @@ function AuthPage() {
       </div>
     </div>
   );
+}
+
+/** Reads the auth server's public settings to see whether phone (SMS) sign-in is switched on. */
+async function isPhoneSignInEnabled(): Promise<boolean | null> {
+  const url = import.meta.env["VITE_SUPABASE_URL"] as string | undefined;
+  const key = import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"] as string | undefined;
+  if (!url || !key) return null;
+  try {
+    const res = await fetch(`${url.replace(/\/+$/, "")}/auth/v1/settings`, {
+      headers: { apikey: key },
+    });
+    if (!res.ok) return null;
+    const settings = (await res.json()) as { external?: { phone?: boolean } };
+    return settings.external?.phone === true;
+  } catch {
+    return null;
+  }
 }
 
 function phoneAuthError(error: unknown): string {
