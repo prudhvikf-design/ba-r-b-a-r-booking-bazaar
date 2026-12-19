@@ -32,6 +32,8 @@ import { ManageBookings, type ManagedBooking } from "@/components/booking/manage
 import { useAuth } from "@/lib/auth";
 import { ownerSalonsQuery } from "@/lib/queries";
 import { formatINR } from "@/lib/format";
+import { salonReadiness } from "@/lib/salon-readiness";
+import { ReadinessChecklist } from "@/components/owner/readiness-checklist";
 
 export const Route = createFileRoute("/_authenticated/owner")({
   head: () => ({
@@ -56,6 +58,21 @@ function OwnerPage() {
   const salons = useQuery({ ...ownerSalonsQuery(user?.id ?? ""), enabled: !!user });
   const [selected, setSelected] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const readiness = useQuery({
+    queryKey: ["salon", "readiness", selected],
+    enabled: !!selected,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("salons")
+        .select(
+          "cover_image, description, phone, services(is_active), staff(is_active), salon_hours(is_closed)",
+        )
+        .eq("id", selected!)
+        .single();
+      if (error) throw error;
+      return salonReadiness(data);
+    },
+  });
 
   useEffect(() => {
     if (salons.data?.length && (!selected || !salons.data.some((s) => s.id === selected)))
@@ -144,9 +161,16 @@ function OwnerPage() {
         <div className="mb-6 rounded-xl border border-warning/40 bg-warning/10 p-4 text-sm">
           <p className="font-semibold">Awaiting admin approval</p>
           <p className="text-muted-foreground">
-            Your salon isn't visible to customers yet. Meanwhile, add services, team members and
-            opening hours.
+            Customers can't see your salon yet. Complete everything below so it can be approved.
           </p>
+          {readiness.data && (
+            <div className="mt-3">
+              <p className="mb-2 font-medium">
+                {readiness.data.done} of {readiness.data.total} complete
+              </p>
+              <ReadinessChecklist items={readiness.data.items} />
+            </div>
+          )}
         </div>
       )}
       {salon.status === "suspended" && (
