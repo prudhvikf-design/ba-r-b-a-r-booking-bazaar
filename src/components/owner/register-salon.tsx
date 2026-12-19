@@ -29,9 +29,9 @@ export const salonSchema = z.object({
   phone: z
     .string()
     .trim()
+    .min(1, "Enter the salon's mobile number")
     .refine(
-      (v) =>
-        v === "" || /^(\+91[\s-]?)?[6-9]\d{9}$|^0\d{2,4}[\s-]?\d{6,8}$/.test(v.replace(/\s/g, "")),
+      (v) => /^(\+91[\s-]?)?[6-9]\d{9}$|^0\d{2,4}[\s-]?\d{6,8}$/.test(v.replace(/\s/g, "")),
       "Enter a valid Indian phone number",
     ),
   gender: z.enum(["unisex", "men", "women"]),
@@ -181,7 +181,7 @@ export function RegisterSalonForm({ onCreated }: { onCreated?: () => void }) {
       })}
       {F({
         id: "phone",
-        label: "Salon phone",
+        label: "Salon mobile number *",
         children: (
           <Input
             id="phone"

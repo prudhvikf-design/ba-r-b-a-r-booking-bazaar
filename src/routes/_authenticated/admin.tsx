@@ -2,6 +2,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import {
   CalendarDays,
   IndianRupee,
+  Tags,
   LayoutDashboard,
   Scissors,
   Shield,
@@ -10,6 +11,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { verifyAdminAccess } from "@/lib/admin.functions";
+import { AdminCategories } from "@/components/admin/admin-manage";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   AdminBookings,
@@ -68,6 +70,9 @@ function AdminPage() {
           <TabsTrigger value="staff">
             <UserRound className="size-4" /> Barbers
           </TabsTrigger>
+          <TabsTrigger value="categories">
+            <Tags className="size-4" /> Categories
+          </TabsTrigger>
           <TabsTrigger value="bookings">
             <CalendarDays className="size-4" /> Bookings
           </TabsTrigger>
@@ -89,6 +94,9 @@ function AdminPage() {
         </TabsContent>
         <TabsContent value="staff">
           <AdminStaff />
+        </TabsContent>
+        <TabsContent value="categories">
+          <AdminCategories />
         </TabsContent>
         <TabsContent value="bookings">
           <AdminBookings />
