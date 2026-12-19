@@ -101,7 +101,7 @@ export function ServicesManager({ salonId }: { salonId: string }) {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Keep</AlertDialogCancel>
-            <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={(e) => { e.preventDefault(); deleting && del.mutate(deleting); }}>
+            <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={(e) => { e.preventDefault(); if (deleting) del.mutate(deleting); }}>
               Delete
             </AlertDialogAction>
           </AlertDialogFooter>

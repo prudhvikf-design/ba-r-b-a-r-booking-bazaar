@@ -154,7 +154,7 @@ export function ManageBookings({ rows, showSalon = false }: { rows: ManagedBooki
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Back</AlertDialogCancel>
-            <AlertDialogAction onClick={(e) => { e.preventDefault(); confirmAction && setStatus.mutate({ id: confirmAction.b.id, status: confirmAction.status }); }}>
+            <AlertDialogAction onClick={(e) => { e.preventDefault(); if (confirmAction) setStatus.mutate({ id: confirmAction.b.id, status: confirmAction.status }); }}>
               Confirm
             </AlertDialogAction>
           </AlertDialogFooter>
