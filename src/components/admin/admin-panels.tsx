@@ -41,6 +41,7 @@ import { useAuth } from "@/lib/auth";
 import { formatDateTime, formatDuration, formatINR, formatLongDate } from "@/lib/format";
 import { errorMessage } from "@/lib/errors";
 import type { AppRole, SalonStatus } from "@/lib/types";
+import { salonReadiness } from "@/lib/salon-readiness";
 
 type Overview = {
   customers: number;
@@ -322,12 +323,19 @@ export function AdminUsers() {
 export function AdminSalons() {
   const qc = useQueryClient();
   const [filter, setFilter] = useState<SalonStatus | "all">("all");
+  const [confirmIncomplete, setConfirmIncomplete] = useState<{
+    id: string;
+    name: string;
+    missing: string[];
+  } | null>(null);
   const q = useQuery({
     queryKey: ["admin", "salons"],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("salons")
-        .select("*, profiles(full_name)")
+        .select(
+          "*, profiles(full_name), services(is_active), staff(is_active), salon_hours(is_closed)",
+        )
         .order("created_at", { ascending: false });
       if (error) throw error;
       return data ?? [];
@@ -365,51 +373,93 @@ export function AdminSalons() {
         <EmptyState title="No salons in this view" />
       ) : (
         <ul className="divide-y divide-border rounded-xl border border-border bg-card">
-          {rows.map((s) => (
-            <li key={s.id} className="flex flex-wrap items-center gap-3 p-4">
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Link
-                    to="/salons/$slug"
-                    params={{ slug: s.slug }}
-                    className="font-medium hover:text-primary"
-                  >
-                    {s.name}
-                  </Link>
-                  <SalonStatusBadge status={s.status} />
-                  {s.is_demo && <DemoBadge />}
+          {rows.map((s) => {
+            const r = salonReadiness(s);
+            const missing = r.items.filter((i) => !i.done).map((i) => i.label);
+            return (
+              <li key={s.id} className="flex flex-wrap items-center gap-3 p-4">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link
+                      to="/salons/$slug"
+                      params={{ slug: s.slug }}
+                      className="font-medium hover:text-primary"
+                    >
+                      {s.name}
+                    </Link>
+                    <SalonStatusBadge status={s.status} />
+                    {s.is_demo && <DemoBadge />}
+                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    {s.area}, {s.city} · Owner:{" "}
+                    {s.profiles?.full_name || (s.owner_id ? "—" : "None (demo)")}
+                  </p>
+                  {!s.is_demo && (
+                    <p
+                      className={`mt-1 text-sm ${r.ready ? "text-success" : "text-muted-foreground"}`}
+                    >
+                      {r.ready
+                        ? "Profile complete"
+                        : `${r.done}/${r.total} complete · Missing: ${missing.join(", ")}`}
+                    </p>
+                  )}
                 </div>
-                <p className="text-sm text-muted-foreground">
-                  {s.area}, {s.city} · Owner:{" "}
-                  {s.profiles?.full_name || (s.owner_id ? "—" : "None (demo)")}
-                </p>
-              </div>
-              <div className="flex gap-2">
-                {s.status !== "active" && (
-                  <Button
-                    size="sm"
-                    variant="hero"
-                    disabled={m.isPending}
-                    onClick={() => m.mutate({ id: s.id, status: "active" })}
-                  >
-                    Approve
-                  </Button>
-                )}
-                {s.status !== "suspended" && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={m.isPending}
-                    onClick={() => m.mutate({ id: s.id, status: "suspended" })}
-                  >
-                    Suspend
-                  </Button>
-                )}
-              </div>
-            </li>
-          ))}
+                <div className="flex gap-2">
+                  {s.status !== "active" && (
+                    <Button
+                      size="sm"
+                      variant="hero"
+                      disabled={m.isPending}
+                      onClick={() =>
+                        r.ready || s.is_demo
+                          ? m.mutate({ id: s.id, status: "active" })
+                          : setConfirmIncomplete({ id: s.id, name: s.name, missing })
+                      }
+                    >
+                      Approve
+                    </Button>
+                  )}
+                  {s.status !== "suspended" && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={m.isPending}
+                      onClick={() => m.mutate({ id: s.id, status: "suspended" })}
+                    >
+                      Suspend
+                    </Button>
+                  )}
+                </div>
+              </li>
+            );
+          })}
         </ul>
       )}
+      <AlertDialog
+        open={!!confirmIncomplete}
+        onOpenChange={(o) => !o && setConfirmIncomplete(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Approve an incomplete salon?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirmIncomplete?.name} is still missing: {confirmIncomplete?.missing.join(", ")}.
+              Customers will see it as it is.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Wait</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                if (confirmIncomplete) m.mutate({ id: confirmIncomplete.id, status: "active" });
+                setConfirmIncomplete(null);
+              }}
+            >
+              Approve anyway
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

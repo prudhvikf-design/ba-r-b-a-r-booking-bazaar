@@ -19,7 +19,7 @@ import { errorMessage } from "@/lib/errors";
 
 export const salonSchema = z.object({
   name: z.string().trim().min(2, "Enter the salon name").max(120),
-  city: z.string().trim().min(2, "Choose a city").max(60),
+  city: z.string().trim().min(2, "Enter your city or town").max(60),
   area: z.string().trim().min(2, "Enter the area / locality").max(80),
   address_line: z.string().trim().min(3, "Enter the street address").max(250),
   pincode: z
@@ -126,21 +126,22 @@ export function RegisterSalonForm({ onCreated }: { onCreated?: () => void }) {
         id: "city",
         label: "City",
         children: (
-          <Select
-            {...(form.city ? { value: form.city } : {})}
-            onValueChange={(v) => setForm({ ...form, city: v })}
-          >
-            <SelectTrigger id="city">
-              <SelectValue placeholder="Select city" />
-            </SelectTrigger>
-            <SelectContent>
+          <>
+            <Input
+              id="city"
+              list="city-suggestions"
+              autoComplete="address-level2"
+              maxLength={60}
+              value={form.city}
+              onChange={set("city")}
+              placeholder="Type your city or town"
+            />
+            <datalist id="city-suggestions">
               {CITIES.map((c) => (
-                <SelectItem key={c} value={c}>
-                  {c}
-                </SelectItem>
+                <option key={c} value={c} />
               ))}
-            </SelectContent>
-          </Select>
+            </datalist>
+          </>
         ),
       })}
       {F({

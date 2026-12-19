@@ -118,18 +118,20 @@ export function SalonProfileForm({ salon }: { salon: Salon }) {
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="sp-city">City</Label>
-        <Select value={form.city} onValueChange={(v) => setForm({ ...form, city: v })}>
-          <SelectTrigger id="sp-city">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {Array.from(new Set([...CITIES, form.city])).map((c) => (
-              <SelectItem key={c} value={c}>
-                {c}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <Input
+          id="sp-city"
+          list="sp-city-suggestions"
+          autoComplete="address-level2"
+          maxLength={60}
+          value={form.city}
+          onChange={set("city")}
+          placeholder="Type your city or town"
+        />
+        <datalist id="sp-city-suggestions">
+          {CITIES.map((c) => (
+            <option key={c} value={c} />
+          ))}
+        </datalist>
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="sp-area">Area</Label>
