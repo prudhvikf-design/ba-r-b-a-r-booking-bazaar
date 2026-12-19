@@ -51,6 +51,7 @@ import {
   SalonManageSheet,
 } from "@/components/admin/admin-manage";
 import { salonReadiness } from "@/lib/salon-readiness";
+import { staffPhone } from "@/components/owner/staff-manager";
 import {
   COMMISSION_PERCENT_LABEL,
   commissionBySalon,
@@ -844,9 +845,7 @@ export function AdminStaff() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("staff")
-        .select(
-          "id, name, title, years_experience, is_active, salon_id, salons(name, city, area, is_demo)",
-        )
+        .select("*, salons(name, city, area, is_demo)")
         .order("name")
         .limit(1000);
       if (error) throw error;
@@ -902,6 +901,12 @@ export function AdminStaff() {
                   {s.salons?.area || s.salons?.city
                     ? ` · ${[s.salons?.area, s.salons?.city].filter(Boolean).join(", ")}`
                     : ""}
+                </p>
+                <p
+                  className={`flex items-center gap-1 text-sm ${staffPhone(s) ? "text-muted-foreground" : "text-destructive"}`}
+                >
+                  <Phone className="size-3.5" aria-hidden="true" />
+                  {staffPhone(s) ?? "Mobile number missing"}
                 </p>
                 {s.years_experience !== null && (
                   <p className="text-xs text-muted-foreground">

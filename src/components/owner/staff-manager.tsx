@@ -30,10 +30,25 @@ import {
 import { EmptyState, ErrorState, ListSkeleton } from "@/components/states";
 import { initials } from "@/lib/format";
 import type { Staff } from "@/lib/types";
+// TODO: drop these casts once Lovable regenerates types with staff.phone.
+import type { TablesInsert, TablesUpdate } from "@/integrations/supabase/types";
 import { errorMessage } from "@/lib/errors";
+import { normalizeIndianPhone } from "@/lib/customer-auth";
+
+/** `staff.phone` is added by a Lovable migration; read it safely until the types catch up. */
+export function staffPhone(s: object): string | null {
+  const v = (s as { phone?: unknown }).phone;
+  return typeof v === "string" && v ? v : null;
+}
 
 const schema = z.object({
   name: z.string().trim().min(2, "Enter a name").max(80),
+  phone: z
+    .string()
+    .trim()
+    .min(1, "Enter their mobile number")
+    .refine((v) => normalizeIndianPhone(v) !== null, "Enter a valid Indian mobile number")
+    .transform((v) => normalizeIndianPhone(v)!),
   title: z.string().trim().max(80),
   years: z.string().refine((v) => v === "" || (/^\d+$/.test(v) && Number(v) <= 60), "0–60 years"),
   specialties: z.string().max(300),
@@ -137,6 +152,11 @@ export function StaffManager({ salonId }: { salonId: string }) {
                   {s.title ?? "Stylist"}
                   {s.years_experience != null ? ` · ${s.years_experience} yrs` : ""}
                 </p>
+                <p
+                  className={`text-sm ${staffPhone(s) ? "text-muted-foreground" : "text-destructive"}`}
+                >
+                  {staffPhone(s) ?? "Mobile number missing"}
+                </p>
                 <div className="mt-2 flex items-center gap-1">
                   <Switch
                     checked={s.is_active}
@@ -212,6 +232,7 @@ function StaffDialog({
 }) {
   const [form, setForm] = useState({
     name: staff?.name ?? "",
+    phone: staff ? (staffPhone(staff) ?? "") : "",
     title: staff?.title ?? "",
     years: staff?.years_experience != null ? String(staff.years_experience) : "",
     specialties: staff?.specialties.join(", ") ?? "",
@@ -229,6 +250,7 @@ function StaffDialog({
       }
       const row = {
         name: p.data.name,
+        phone: p.data.phone,
         title: p.data.title || null,
         years_experience: p.data.years === "" ? null : Number(p.data.years),
         specialties: p.data.specialties
@@ -240,8 +262,13 @@ function StaffDialog({
         bio: p.data.bio || null,
       };
       const { error } = staff
-        ? await supabase.from("staff").update(row).eq("id", staff.id)
-        : await supabase.from("staff").insert({ ...row, salon_id: salonId });
+        ? await supabase
+            .from("staff")
+            .update(row as TablesUpdate<"staff">)
+            .eq("id", staff.id)
+        : await supabase
+            .from("staff")
+            .insert({ ...row, salon_id: salonId } as TablesInsert<"staff">);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -282,6 +309,23 @@ function StaffDialog({
               onChange={(e) => setForm({ ...form, name: e.target.value })}
             />
             {err("name")}
+          </div>
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label htmlFor="st-phone">Mobile number *</Label>
+            <Input
+              id="st-phone"
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              maxLength={20}
+              value={form.phone}
+              onChange={(e) => setForm({ ...form, phone: e.target.value })}
+              placeholder="+91 98765 43210"
+            />
+            {err("phone")}
+            <p className="text-xs text-muted-foreground">
+              Only you and BaRbaR admins see this number.
+            </p>
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="st-title">Title</Label>
