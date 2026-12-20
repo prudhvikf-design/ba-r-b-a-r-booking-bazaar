@@ -7,6 +7,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
+import { useCommissionRate } from "@/lib/use-commission";
 import {
   Table,
   TableBody,
@@ -360,6 +362,45 @@ export function ResetLinkButton({ userId, name }: { userId: string; name: string
           </a>
         </>
       )}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ commission setting */
+
+export function CommissionSetting() {
+  const qc = useQueryClient();
+  const current = useCommissionRate();
+  const [value, setValue] = useState<string | null>(null);
+  const save = useMutation({
+    mutationFn: async () => {
+      const pct = Number(value);
+      if (!Number.isFinite(pct) || pct < 0 || pct > 50) throw new Error("Enter a % between 0 and 50");
+      const { error } = await supabase
+        .from("platform_settings")
+        .upsert({ key: "commission_percent", value: Math.round(pct * 10) / 10, updated_at: new Date().toISOString() });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Commission updated");
+      setValue(null);
+      qc.invalidateQueries({ queryKey: ["platform-settings"] });
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+  return (
+    <div className="flex items-center gap-2">
+      <Input
+        className="w-24"
+        inputMode="decimal"
+        aria-label="Commission percent"
+        value={value ?? String(Math.round(current.rate * 1000) / 10)}
+        onChange={(e) => setValue(e.target.value)}
+      />
+      <span className="text-sm">%</span>
+      <Button size="sm" variant="outline" disabled={value === null || save.isPending} onClick={() => save.mutate()}>
+        Save
+      </Button>
     </div>
   );
 }

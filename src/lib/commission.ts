@@ -10,8 +10,12 @@ export const COMMISSION_RATE = 0.1;
 
 export const COMMISSION_PERCENT_LABEL = `${Math.round(COMMISSION_RATE * 100)}%`;
 
-export function commissionPaise(pricePaise: number): number {
-  return Math.round(pricePaise * COMMISSION_RATE);
+export function commissionPaise(pricePaise: number, rate: number = COMMISSION_RATE): number {
+  return Math.round(pricePaise * rate);
+}
+
+export function percentLabel(rate: number): string {
+  return `${Math.round(rate * 1000) / 10}%`;
 }
 
 export type CommissionBooking = {
@@ -52,6 +56,7 @@ export function monthLabel(key: string): string {
 export function commissionBySalon(
   bookings: CommissionBooking[],
   month: string | null = null,
+  rate: number = COMMISSION_RATE,
 ): Map<string, CommissionTotals> {
   const out = new Map<string, CommissionTotals>();
   for (const b of bookings) {
@@ -60,7 +65,7 @@ export function commissionBySalon(
     const t = out.get(b.salon_id) ?? { bookings: 0, revenuePaise: 0, commissionPaise: 0 };
     t.bookings += 1;
     t.revenuePaise += b.price_paise;
-    t.commissionPaise += commissionPaise(b.price_paise);
+    t.commissionPaise += commissionPaise(b.price_paise, rate);
     out.set(b.salon_id, t);
   }
   return out;

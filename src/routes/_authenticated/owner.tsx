@@ -40,7 +40,8 @@ import { ManageBookings, type ManagedBooking } from "@/components/booking/manage
 import { useAuth } from "@/lib/auth";
 import { ownerSalonsQuery } from "@/lib/queries";
 import { formatINR } from "@/lib/format";
-import { COMMISSION_PERCENT_LABEL, commissionPaise, monthKey } from "@/lib/commission";
+import { commissionPaise, monthKey } from "@/lib/commission";
+import { useCommissionRate } from "@/lib/use-commission";
 import { salonReadiness } from "@/lib/salon-readiness";
 import { ReadinessChecklist } from "@/components/owner/readiness-checklist";
 
@@ -252,6 +253,7 @@ function OwnerPage() {
 }
 
 function OwnerAppointments({ salonId }: { salonId: string }) {
+  const commission = useCommissionRate();
   const q = useQuery({
     queryKey: ["owner", "bookings", salonId],
     queryFn: async () => {
@@ -265,6 +267,19 @@ function OwnerAppointments({ salonId }: { salonId: string }) {
         .limit(300);
       if (error) throw error;
       return (data ?? []) as ManagedBooking[];
+    },
+  });
+  const team = useQuery({
+    queryKey: ["owner", "staff", salonId, "active"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("staff")
+        .select("id, name")
+        .eq("salon_id", salonId)
+        .eq("is_active", true)
+        .order("name");
+      if (error) throw error;
+      return data ?? [];
     },
   });
   if (q.isLoading) return <ListSkeleton />;
@@ -288,7 +303,7 @@ function OwnerAppointments({ salonId }: { salonId: string }) {
   const thisMonth = monthKey(new Date().toISOString());
   const owedThisMonth = rows
     .filter((b) => b.status === "completed" && monthKey(b.start_at) === thisMonth)
-    .reduce((s, b) => s + commissionPaise(b.price_paise), 0);
+    .reduce((s, b) => s + commissionPaise(b.price_paise, commission.rate), 0);
   return (
     <div>
       <div className="mb-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -296,16 +311,16 @@ function OwnerAppointments({ salonId }: { salonId: string }) {
         <Stat label="Awaiting confirmation" value={String(pending)} icon={Clock} />
         <Stat label="Upcoming value" value={formatINR(upcomingValue)} icon={IndianRupee} />
         <Stat
-          label={`BaRbaR fee this month (${COMMISSION_PERCENT_LABEL})`}
+          label={`BaRbaR fee this month (${commission.label})`}
           value={formatINR(owedThisMonth)}
           icon={IndianRupee}
         />
       </div>
       <p className="mb-6 text-xs text-muted-foreground">
-        BaRbaR charges {COMMISSION_PERCENT_LABEL} of each completed booking. Cancelled bookings and
+        BaRbaR charges {commission.label} of each completed booking. Cancelled bookings and
         no-shows are free.
       </p>
-      <ManageBookings rows={rows} />
+      <ManageBookings rows={rows} staffOptions={team.data} />
     </div>
   );
 }

@@ -41,7 +41,8 @@ import { BookingStatusBadge, DemoBadge, SalonStatusBadge } from "@/components/st
 import { EmptyState, ErrorState, ListSkeleton } from "@/components/states";
 import { ManageBookings, type ManagedBooking } from "@/components/booking/manage-bookings";
 import { useAuth } from "@/lib/auth";
-import { ResetLinkButton } from "@/components/admin/admin-extra";
+import { CommissionSetting, ResetLinkButton } from "@/components/admin/admin-extra";
+import { useCommissionRate } from "@/lib/use-commission";
 import { formatDateTime, formatDuration, formatINR, formatLongDate } from "@/lib/format";
 import { errorMessage } from "@/lib/errors";
 import type { AppRole, Salon, SalonStatus } from "@/lib/types";
@@ -53,7 +54,6 @@ import {
 } from "@/components/admin/admin-manage";
 import { salonReadiness } from "@/lib/salon-readiness";
 import {
-  COMMISSION_PERCENT_LABEL,
   commissionBySalon,
   completedMonths,
   monthKey,
@@ -76,6 +76,7 @@ type Overview = {
 };
 
 export function AdminOverview({ onGo }: { onGo?: (tab: string) => void }) {
+  const commissionRate = useCommissionRate();
   const q = useQuery({
     queryKey: ["admin", "overview"],
     queryFn: async () => {
@@ -102,11 +103,16 @@ export function AdminOverview({ onGo }: { onGo?: (tab: string) => void }) {
   if (q.isError) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
   const o = q.data!;
   const earned = commission.data
-    ? sumTotals(commissionBySalon(commission.data.bookings).values()).commissionPaise
+    ? sumTotals(commissionBySalon(commission.data.bookings, null, commissionRate.rate).values())
+        .commissionPaise
     : null;
   const thisMonth = commission.data
     ? sumTotals(
-        commissionBySalon(commission.data.bookings, monthKey(new Date().toISOString())).values(),
+        commissionBySalon(
+          commission.data.bookings,
+          monthKey(new Date().toISOString()),
+          commissionRate.rate,
+        ).values(),
       ).commissionPaise
     : null;
   const recentSalons = (commission.data?.salons ?? []).filter((s) => !s.is_demo).slice(0, 5);
@@ -137,7 +143,7 @@ export function AdminOverview({ onGo }: { onGo?: (tab: string) => void }) {
         <HeroStat
           label="Commission earned"
           value={earned === null ? "…" : formatINR(earned)}
-          hint={`${COMMISSION_PERCENT_LABEL} of completed bookings, all time`}
+          hint={`${commissionRate.label} of completed bookings, all time`}
           featured
         />
         <HeroStat
@@ -995,6 +1001,7 @@ function joinedDate(iso: string): string {
 }
 
 export function AdminCommission() {
+  const commissionRate = useCommissionRate();
   const [month, setMonth] = useState<string>("all");
   const q = useQuery({
     queryKey: ["admin", "commission"],
@@ -1014,15 +1021,16 @@ export function AdminCommission() {
   if (q.isError) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
   const { salons, bookings } = q.data!;
   const months = completedMonths(bookings);
-  const by = commissionBySalon(bookings, month === "all" ? null : month);
+  const by = commissionBySalon(bookings, month === "all" ? null : month, commissionRate.rate);
   const total = sumTotals(by.values());
   const period = month === "all" ? "All time" : monthLabel(month);
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">
-          {COMMISSION_PERCENT_LABEL} of every completed booking, same for every salon.
+          {commissionRate.label} of every completed booking, same for every salon.
         </p>
+        <CommissionSetting />
         <Select value={month} onValueChange={setMonth}>
           <SelectTrigger className="w-40" aria-label="Period">
             <SelectValue />

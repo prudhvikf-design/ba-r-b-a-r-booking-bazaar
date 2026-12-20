@@ -50,9 +50,12 @@ type Filter = "upcoming" | "pending" | "past" | "all";
 export function ManageBookings({
   rows,
   showSalon = false,
+  staffOptions,
 }: {
   rows: ManagedBooking[];
   showSalon?: boolean;
+  /** Team members the owner can move an upcoming booking to. */
+  staffOptions?: { id: string; name: string }[] | undefined;
 }) {
   const qc = useQueryClient();
   const [filter, setFilter] = useState<Filter>("upcoming");
@@ -95,6 +98,21 @@ export function ManageBookings({
       toast.error(errorMessage(e));
       setConfirmAction(null);
     },
+  });
+
+  const reassign = useMutation({
+    mutationFn: async ({ id, staffId }: { id: string; staffId: string }) => {
+      const { error } = await supabase.rpc("owner_reassign_booking", {
+        _booking_id: id,
+        _staff_id: staffId,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Booking reassigned");
+      qc.invalidateQueries({ queryKey: ["owner"] });
+    },
+    onError: (e) => toast.error(errorMessage(e)),
   });
 
   const markPaid = useMutation({
@@ -230,6 +248,31 @@ export function ManageBookings({
                     </Button>
                   </div>
                 )}
+                {staffOptions &&
+                  staffOptions.length > 1 &&
+                  (b.status === "pending" || b.status === "confirmed") && (
+                    <label className="mt-2 flex items-center gap-2 text-sm">
+                      <span className="text-muted-foreground">Assign to</span>
+                      <select
+                        className="rounded-md border border-border bg-card px-2 py-1"
+                        defaultValue=""
+                        disabled={reassign.isPending}
+                        onChange={(e) => {
+                          if (e.target.value) reassign.mutate({ id: b.id, staffId: e.target.value });
+                          e.target.value = "";
+                        }}
+                      >
+                        <option value="">{b.staff?.name ?? "Choose"}</option>
+                        {staffOptions
+                          .filter((o) => o.name !== b.staff?.name)
+                          .map((o) => (
+                            <option key={o.id} value={o.id}>
+                              {o.name}
+                            </option>
+                          ))}
+                      </select>
+                    </label>
+                  )}
                 {b.payments?.status !== "paid" &&
                   (b.status === "confirmed" || b.status === "completed") && (
                     <Button

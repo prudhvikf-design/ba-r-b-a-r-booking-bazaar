@@ -147,7 +147,11 @@ function BookingDetail() {
           <Info
             icon={Wallet}
             label="Price"
-            value={formatINR(b.price_paise)}
+            value={
+              b.discount_paise > 0
+                ? `${formatINR(b.price_paise)} (saved ${formatINR(b.discount_paise)})`
+                : formatINR(b.price_paise)
+            }
             sub={`${PAY_LABEL[b.payment_method] ?? "Pay at salon"} · ${
               b.payments?.status === "paid" ? "Paid" : "Not paid yet"
             }`}

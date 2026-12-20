@@ -12,7 +12,7 @@ export interface SalonSearch {
   city?: string | undefined;
   gender?: SalonGender | undefined;
   category?: string | undefined;
-  sort?: "rating" | "price" | "price_desc" | "reviews" | "name" | undefined;
+  sort?: "rating" | "masters" | "price" | "price_desc" | "reviews" | "name" | undefined;
 }
 
 export const salonSearchQuery = (s: SalonSearch) =>

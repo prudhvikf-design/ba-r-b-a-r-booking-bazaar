@@ -14,12 +14,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { SalonCard } from "@/components/salon-card";
+import { TopMasters } from "@/components/top-masters";
 import { CardGridSkeleton, EmptyState, ErrorState } from "@/components/states";
 import { citiesQuery, nearbySalonsQuery, salonSearchQuery, type SalonSearch } from "@/lib/queries";
 import { SERVICE_CATEGORIES, type SalonGender } from "@/lib/types";
 
 const GENDERS: SalonGender[] = ["men", "women", "unisex"];
-const SORTS = ["rating", "price", "price_desc", "reviews", "name"] as const;
+const SORTS = ["rating", "masters", "price", "price_desc", "reviews", "name"] as const;
 
 export const Route = createFileRoute("/salons/")({
   validateSearch: (s: Record<string, unknown>): SalonSearch => ({
@@ -185,6 +186,7 @@ function SalonsPage() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="rating">Top rated</SelectItem>
+              <SelectItem value="masters">Top-rated masters</SelectItem>
               <SelectItem value="reviews">Most reviewed</SelectItem>
               <SelectItem value="price">Lowest price</SelectItem>
               <SelectItem value="price_desc">Highest price</SelectItem>
@@ -233,6 +235,11 @@ function SalonsPage() {
         </Button>
       )}
 
+      {search.sort === "masters" ? (
+        <div className="mt-6">
+          <TopMasters city={search.city} />
+        </div>
+      ) : (
       <div className="mt-6" aria-live="polite">
         {results.isLoading ? (
           <CardGridSkeleton />
@@ -267,6 +274,7 @@ function SalonsPage() {
           </>
         )}
       </div>
+      )}
     </div>
   );
 }

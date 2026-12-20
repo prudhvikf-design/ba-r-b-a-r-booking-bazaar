@@ -119,11 +119,14 @@ export type Database = {
           cancelled_by: string | null
           created_at: string
           customer_id: string
+          discount_paise: number
           duration_min: number
           end_at: string
           finish_by: string | null
           id: string
+          list_price_paise: number | null
           notes: string | null
+          offer_id: string | null
           payment_method: Database["public"]["Enums"]["payment_method"]
           price_paise: number
           salon_id: string
@@ -141,11 +144,14 @@ export type Database = {
           cancelled_by?: string | null
           created_at?: string
           customer_id: string
+          discount_paise?: number
           duration_min: number
           end_at: string
           finish_by?: string | null
           id?: string
+          list_price_paise?: number | null
           notes?: string | null
+          offer_id?: string | null
           payment_method?: Database["public"]["Enums"]["payment_method"]
           price_paise: number
           salon_id: string
@@ -162,11 +168,14 @@ export type Database = {
           cancelled_by?: string | null
           created_at?: string
           customer_id?: string
+          discount_paise?: number
           duration_min?: number
           end_at?: string
           finish_by?: string | null
           id?: string
+          list_price_paise?: number | null
           notes?: string | null
+          offer_id?: string | null
           payment_method?: Database["public"]["Enums"]["payment_method"]
           price_paise?: number
           salon_id?: string
@@ -183,6 +192,13 @@ export type Database = {
             columns: ["customer_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bookings_offer_id_fkey"
+            columns: ["offer_id"]
+            isOneToOne: false
+            referencedRelation: "offers"
             referencedColumns: ["id"]
           },
           {
@@ -485,6 +501,25 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      platform_settings: {
+        Row: {
+          key: string
+          updated_at: string
+          value: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          key: string
+          updated_at?: string
+          value: NonNullable<Json>
+        }
+        Update: {
+          key?: string
+          updated_at?: string
+          value?: NonNullable<Json>
+        }
+        Relationships: []
       }
       profiles: {
         Row: {
@@ -911,6 +946,7 @@ export type Database = {
           staff_code: string | null
           title: string | null
           updated_at: string
+          working_days: number[]
           years_experience: number | null
         }
         ComputedFields: never
@@ -928,6 +964,7 @@ export type Database = {
           staff_code?: string | null
           title?: string | null
           updated_at?: string
+          working_days?: number[]
           years_experience?: number | null
         }
         Update: {
@@ -944,6 +981,7 @@ export type Database = {
           staff_code?: string | null
           title?: string | null
           updated_at?: string
+          working_days?: number[]
           years_experience?: number | null
         }
         Relationships: [
@@ -952,6 +990,36 @@ export type Database = {
             columns: ["salon_id"]
             isOneToOne: false
             referencedRelation: "salons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff_leave: {
+        Row: {
+          created_at: string
+          leave_date: string
+          reason: string | null
+          staff_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          leave_date: string
+          reason?: string | null
+          staff_id: string
+        }
+        Update: {
+          created_at?: string
+          leave_date?: string
+          reason?: string | null
+          staff_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_leave_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
             referencedColumns: ["id"]
           },
         ]
@@ -1183,6 +1251,18 @@ export type Database = {
         }
         Returns: undefined
       }
+      best_offer_price: {
+        Args: {
+          _at: string
+          _price: number
+          _salon_id: string
+          _service_id: string
+        }
+        Returns: {
+          final_price: number
+          offer_id: string
+        }[]
+      }
       cancel_booking: {
         Args: { _booking_id: string; _reason?: string }
         Returns: undefined
@@ -1258,6 +1338,10 @@ export type Database = {
         Args: { _body: string; _link: string; _title: string; _user: string }
         Returns: undefined
       }
+      owner_reassign_booking: {
+        Args: { _booking_id: string; _staff_id: string }
+        Returns: undefined
+      }
       owner_submit_documents: {
         Args: { _paths: string[]; _salon_id: string }
         Returns: undefined
@@ -1292,6 +1376,26 @@ export type Database = {
           _status: Database["public"]["Enums"]["booking_status"]
         }
         Returns: undefined
+      }
+      staff_works: {
+        Args: { _day: string; _staff_id: string }
+        Returns: boolean
+      }
+      top_masters: {
+        Args: { _city?: string; _limit?: number }
+        Returns: {
+          area: string
+          avatar_url: string
+          city: string
+          name: string
+          rating: number
+          reviews: number
+          salon_name: string
+          salon_slug: string
+          staff_id: string
+          title: string
+          years_experience: number
+        }[]
       }
       track_salon_event: {
         Args: {

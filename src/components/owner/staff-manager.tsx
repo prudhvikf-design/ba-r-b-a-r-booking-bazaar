@@ -28,7 +28,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { EmptyState, ErrorState, ListSkeleton } from "@/components/states";
-import { initials } from "@/lib/format";
+import { WEEKDAYS, initials, istDateString } from "@/lib/format";
 import type { Staff } from "@/lib/types";
 import { errorMessage } from "@/lib/errors";
 import { normalizeIndianPhone } from "@/lib/customer-auth";
@@ -267,6 +267,37 @@ function StaffDialog({
     },
   });
   const [serviceIds, setServiceIds] = useState<string[]>(assignedServiceIds);
+  const [workingDays, setWorkingDays] = useState<number[]>(staff?.working_days ?? [0, 1, 2, 3, 4, 5, 6]);
+  const [leaveDate, setLeaveDate] = useState("");
+  const leave = useQuery({
+    queryKey: ["owner", "staff-leave", staff?.id],
+    enabled: !!staff,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("staff_leave")
+        .select("leave_date, reason")
+        .eq("staff_id", staff!.id)
+        .gte("leave_date", istDateString())
+        .order("leave_date");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+  const qcLeave = useQueryClient();
+  const changeLeave = useMutation({
+    mutationFn: async ({ date, add }: { date: string; add: boolean }) => {
+      const { error } = add
+        ? await supabase.from("staff_leave").insert({ staff_id: staff!.id, leave_date: date })
+        : await supabase.from("staff_leave").delete().eq("staff_id", staff!.id).eq("leave_date", date);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      setLeaveDate("");
+      qcLeave.invalidateQueries({ queryKey: ["owner", "staff-leave", staff?.id] });
+      qcLeave.invalidateQueries({ queryKey: ["slots"] });
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
   const [avatar, setAvatar] = useState<string | null>(staff?.avatar_url ?? null);
   const [portfolio, setPortfolio] = useState<string[]>(staff?.portfolio_urls ?? []);
   const [uploading, setUploading] = useState(false);
@@ -316,6 +347,7 @@ function StaffDialog({
         bio: p.data.bio || null,
         phone: p.data.phone || null,
         avatar_url: avatar,
+        working_days: workingDays.length ? [...workingDays].sort() : [0, 1, 2, 3, 4, 5, 6],
         portfolio_urls: portfolio,
       };
       let staffId = staff?.id;
@@ -463,6 +495,63 @@ function StaffDialog({
               onChange={(e) => void upload(e.target.files, "portfolio")}
             />
           </div>
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label>Working days</Label>
+            <div className="flex flex-wrap gap-1.5">
+              {WEEKDAYS.map((d, i) => (
+                <button
+                  key={d}
+                  type="button"
+                  aria-pressed={workingDays.includes(i)}
+                  onClick={() =>
+                    setWorkingDays((w) => (w.includes(i) ? w.filter((x) => x !== i) : [...w, i]))
+                  }
+                  className={`rounded-full border px-3 py-1 text-sm ${
+                    workingDays.includes(i) ? "border-primary bg-accent text-primary" : "border-border text-muted-foreground"
+                  }`}
+                >
+                  {d.slice(0, 3)}
+                </button>
+              ))}
+            </div>
+          </div>
+          {staff && (
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label htmlFor="st-leave">Leave days (not bookable)</Label>
+              <div className="flex gap-2">
+                <Input
+                  id="st-leave"
+                  type="date"
+                  min={istDateString()}
+                  value={leaveDate}
+                  onChange={(e) => setLeaveDate(e.target.value)}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={!leaveDate || changeLeave.isPending}
+                  onClick={() => changeLeave.mutate({ date: leaveDate, add: true })}
+                >
+                  Add
+                </Button>
+              </div>
+              {leave.data && leave.data.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {leave.data.map((l) => (
+                    <button
+                      key={l.leave_date}
+                      type="button"
+                      onClick={() => changeLeave.mutate({ date: l.leave_date, add: false })}
+                      className="rounded-full border border-border px-3 py-1 text-xs"
+                      aria-label={`Remove leave on ${l.leave_date}`}
+                    >
+                      {l.leave_date} ×
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
           <div className="space-y-1.5 sm:col-span-2">
             <Label>Services this member performs</Label>
             {services.data?.length ? (

@@ -14,7 +14,8 @@ import {
 } from "@/components/ui/select";
 import { ErrorState, ListSkeleton } from "@/components/states";
 import { addDaysToDateString, formatINR, istDateString, rupeesToPaise } from "@/lib/format";
-import { commissionPaise, COMMISSION_PERCENT_LABEL } from "@/lib/commission";
+import { commissionPaise } from "@/lib/commission";
+import { useCommissionRate } from "@/lib/use-commission";
 import { rangeToUtcBounds } from "@/lib/staff-report";
 import { errorMessage } from "@/lib/errors";
 
@@ -28,6 +29,7 @@ const METHOD_LABEL: Record<string, string> = {
 /** Revenue, payment breakdown, tips, running costs and profit for one salon. */
 export function RevenuePanel({ salonId }: { salonId: string }) {
   const qc = useQueryClient();
+  const commission = useCommissionRate();
   const [days, setDays] = useState(30);
   const to = istDateString();
   const from = addDaysToDateString(to, -(days - 1));
@@ -39,7 +41,7 @@ export function RevenuePanel({ salonId }: { salonId: string }) {
       const [bookings, tips, costs] = await Promise.all([
         supabase
           .from("bookings")
-          .select("price_paise, payment_method, status")
+          .select("price_paise, payment_method, status, discount_paise")
           .eq("salon_id", salonId)
           .eq("status", "completed")
           .gte("start_at", startIso)
@@ -100,7 +102,8 @@ export function RevenuePanel({ salonId }: { salonId: string }) {
   if (data.isError) return <ErrorState error={data.error} onRetry={() => data.refetch()} />;
   const d = data.data!;
   const revenue = d.bookings.reduce((s, b) => s + b.price_paise, 0);
-  const fee = d.bookings.reduce((s, b) => s + commissionPaise(b.price_paise), 0);
+  const fee = d.bookings.reduce((s, b) => s + commissionPaise(b.price_paise, commission.rate), 0);
+  const discounts = d.bookings.reduce((s, b) => s + (b.discount_paise ?? 0), 0);
   const tips = d.tips.reduce((s, t) => s + t.amount_paise, 0);
   const costs = d.costs.reduce((s, c) => s + c.amount_paise, 0);
   const profit = revenue + tips - fee - costs;
@@ -132,7 +135,7 @@ export function RevenuePanel({ salonId }: { salonId: string }) {
       <div className="rounded-xl border border-border bg-card p-4 text-sm">
         <Line label={`Service revenue (${d.bookings.length} completed)`} value={revenue} />
         <Line label="Tips" value={tips} />
-        <Line label={`BaRbaR fee (${COMMISSION_PERCENT_LABEL})`} value={-fee} />
+        <Line label={`BaRbaR fee (${commission.label})`} value={-fee} />
         <Line label="Running costs" value={-costs} />
         <div className="gold-rule my-2" />
         <Line label="Profit" value={profit} strong />
@@ -207,7 +210,8 @@ export function RevenuePanel({ salonId }: { salonId: string }) {
         )}
       </section>
       <p className="text-xs text-muted-foreground">
-        Discounts are given at the salon from your offers; the booked price is what's counted here.
+        Offer discounts given in this period: {formatINR(discounts)} (already taken off the revenue
+        above).
       </p>
     </div>
   );

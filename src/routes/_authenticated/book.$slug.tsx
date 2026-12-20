@@ -76,6 +76,24 @@ function BookPage() {
   const staff = useMemo(() => salon?.staff.filter((s) => s.is_active) ?? [], [salon]);
   const service = services.find((s) => s.id === serviceId);
   const stylist = staff.find((s) => s.id === staffId);
+  const offer = useQuery({
+    queryKey: ["best-offer", salon?.id, service?.id],
+    enabled: !!salon && !!service,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("best_offer_price", {
+        _salon_id: salon!.id,
+        _service_id: service!.id,
+        _price: service!.price_paise,
+        _at: new Date().toISOString(),
+      });
+      if (error) throw error;
+      return data?.[0] ?? null;
+    },
+  });
+  const payable =
+    service && offer.data && offer.data.final_price < service.price_paise
+      ? offer.data.final_price
+      : (service?.price_paise ?? null);
 
   const book = useMutation({
     mutationFn: async () => {
@@ -308,8 +326,8 @@ function BookPage() {
               />
               <div className="gold-rule my-2" />
               <Row
-                label="Total"
-                value={service ? formatINR(service.price_paise) : "—"}
+                label={payable != null && service && payable < service.price_paise ? "Total (offer applied)" : "Total"}
+                value={payable != null ? formatINR(payable) : "—"}
                 strong
               />
             </dl>
@@ -338,7 +356,7 @@ function BookPage() {
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1 text-sm">
             <p className="truncate font-semibold">
-              {service ? formatINR(service.price_paise) : "Choose a service"}
+              {payable != null ? formatINR(payable) : "Choose a service"}
             </p>
             <p className="truncate text-muted-foreground">
               {slot ? `${formatLongDate(slot)}, ${formatTime(slot)}` : "Pick a time"}
