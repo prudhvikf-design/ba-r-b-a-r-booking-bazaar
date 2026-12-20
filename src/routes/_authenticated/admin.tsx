@@ -15,10 +15,12 @@ import {
   Store,
   Users,
   UserRound,
+  UserPlus,
 } from "lucide-react";
 import { verifyAdminAccess } from "@/lib/admin.functions";
 import { AdminCategories } from "@/components/admin/admin-manage";
 import { AdminReports } from "@/components/admin/admin-reports";
+import { AdminProspects } from "@/components/admin/admin-prospects";
 import {
   AdminActivity,
   AdminApprovals,
@@ -66,6 +68,7 @@ const TABS = [
   { value: "daily", label: "Daily reports", icon: ClipboardList },
   { value: "activity", label: "Activity", icon: Activity },
   { value: "salons", label: "Salons", icon: Store },
+  { value: "invite", label: "Invite list", icon: UserPlus },
   { value: "users", label: "Customers", icon: Users },
   { value: "staff", label: "Barbers", icon: UserRound },
   { value: "services", label: "Services", icon: Scissors },
@@ -140,6 +143,9 @@ function AdminPage() {
           </TabsContent>
           <TabsContent value="users">
             <AdminUsers />
+          </TabsContent>
+          <TabsContent value="invite">
+            <AdminProspects />
           </TabsContent>
           <TabsContent value="salons">
             <AdminSalons />

@@ -742,6 +742,66 @@ export type Database = {
           },
         ]
       }
+      salon_prospects: {
+        Row: {
+          address_line: string | null
+          area: string | null
+          city: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          maps_url: string | null
+          name: string
+          notes: string | null
+          phone: string | null
+          salon_id: string | null
+          source: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          address_line?: string | null
+          area?: string | null
+          city?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          maps_url?: string | null
+          name: string
+          notes?: string | null
+          phone?: string | null
+          salon_id?: string | null
+          source?: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          address_line?: string | null
+          area?: string | null
+          city?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          maps_url?: string | null
+          name?: string
+          notes?: string | null
+          phone?: string | null
+          salon_id?: string | null
+          source?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "salon_prospects_salon_id_fkey"
+            columns: ["salon_id"]
+            isOneToOne: false
+            referencedRelation: "salons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       salons: {
         Row: {
           address_line: string
