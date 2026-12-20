@@ -22,6 +22,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/lib/auth";
+import { accountKind } from "@/lib/access";
 import { initials } from "@/lib/format";
 
 type NavItem = {
@@ -31,20 +32,25 @@ type NavItem = {
 };
 
 export function SiteHeader() {
-  const { user, loading, hasRole, signOut } = useAuth();
+  const { user, loading, roles, rolesLoading, signOut } = useAuth();
+  const kind = accountKind(roles);
   const [open, setOpen] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
   const items: NavItem[] = [{ to: "/salons", label: "Explore", icon: Search }];
-  if (user) {
-    items.push({ to: "/home", label: "Home", icon: LayoutDashboard });
-    items.push({ to: "/bookings", label: "My bookings", icon: CalendarDays });
-    items.push({
-      to: "/owner",
-      label: hasRole("salon_owner") ? "My salon" : "List your salon",
-      icon: Store,
-    });
-    if (hasRole("admin")) items.push({ to: "/admin", label: "Admin", icon: Shield });
+  if (user && !rolesLoading) {
+    if (kind === "owner") {
+      // Salon owners see only their salon dashboard.
+      items.length = 0;
+      items.push({ to: "/owner", label: "My salon", icon: Store });
+    } else {
+      items.push({ to: "/home", label: "Home", icon: LayoutDashboard });
+      items.push({ to: "/bookings", label: "My bookings", icon: CalendarDays });
+      if (kind === "admin") {
+        items.push({ to: "/owner", label: "Salon dashboard", icon: Store });
+        items.push({ to: "/admin", label: "Admin", icon: Shield });
+      }
+    }
   }
 
   const name = (user?.user_metadata?.["full_name"] as string | undefined) ?? user?.email ?? "";
@@ -100,11 +106,13 @@ export function SiteHeader() {
                     <User /> Profile
                   </Link>
                 </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link to="/bookings">
-                    <CalendarDays /> My bookings
-                  </Link>
-                </DropdownMenuItem>
+                {kind !== "owner" && (
+                  <DropdownMenuItem asChild>
+                    <Link to="/bookings">
+                      <CalendarDays /> My bookings
+                    </Link>
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => void signOut()}>
                   <LogOut /> Sign out

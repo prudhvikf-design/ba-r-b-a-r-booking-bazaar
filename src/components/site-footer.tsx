@@ -16,7 +16,7 @@ export function SiteFooter() {
           <Link to="/salons" className="text-muted-foreground hover:text-foreground">
             Find a salon
           </Link>
-          <Link to="/owner" className="text-muted-foreground hover:text-foreground">
+          <Link to="/auth" search={{ mode: "signup", as: "owner" }} className="text-muted-foreground hover:text-foreground">
             List your salon
           </Link>
           <Link

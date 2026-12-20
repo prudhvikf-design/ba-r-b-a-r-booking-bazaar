@@ -254,7 +254,9 @@ function Landing() {
             </p>
           </div>
           <Button asChild variant="hero" size="xl">
-            <Link to="/owner">List your salon</Link>
+            <Link to="/auth" search={{ mode: "signup", as: "owner" }}>
+              List your salon
+            </Link>
           </Button>
         </div>
       </section>

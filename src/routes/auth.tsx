@@ -20,8 +20,13 @@ type Mode = "signin" | "signup";
 export const Route = createFileRoute("/auth")({
   validateSearch: (
     s: Record<string, unknown>,
-  ): { mode?: "signin" | "signup" | undefined; redirect?: string | undefined } => ({
+  ): {
+    mode?: "signin" | "signup" | undefined;
+    as?: "owner" | undefined;
+    redirect?: string | undefined;
+  } => ({
     mode: s["mode"] === "signup" ? "signup" : s["mode"] === "signin" ? "signin" : undefined,
+    as: s["as"] === "owner" ? "owner" : undefined,
     redirect: typeof s["redirect"] === "string" ? s["redirect"] : undefined,
   }),
   head: () => ({
@@ -52,6 +57,9 @@ function AuthPage() {
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [form, setForm] = useState({ fullName: "", phone: "", username: "", password: "" });
+  const [accountType, setAccountType] = useState<"customer" | "salon_owner">(
+    search.as === "owner" ? "salon_owner" : "customer",
+  );
   const target = safeRedirect(search.redirect) ?? "/home";
 
   useEffect(() => {
@@ -81,7 +89,11 @@ function AuthPage() {
       email,
       password: parsed.data.password,
       options: {
-        data: { full_name: parsed.data.fullName, phone: parsed.data.phone },
+        data: {
+          full_name: parsed.data.fullName,
+          phone: parsed.data.phone,
+          account_type: accountType,
+        },
       },
     });
     if (error) {
@@ -197,6 +209,32 @@ function AuthPage() {
           <form onSubmit={onSubmit} className="mt-6 space-y-4" noValidate>
             {mode === "signup" ? (
               <>
+                <div className="space-y-1.5">
+                  <Label>I am a</Label>
+                  <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Account type">
+                    {(
+                      [
+                        ["customer", "Customer"],
+                        ["salon_owner", "Salon owner"],
+                      ] as const
+                    ).map(([value, label]) => (
+                      <button
+                        key={value}
+                        type="button"
+                        role="radio"
+                        aria-checked={accountType === value}
+                        onClick={() => setAccountType(value)}
+                        className={`rounded-lg border py-2.5 text-sm font-medium transition ${
+                          accountType === value
+                            ? "border-primary bg-accent text-primary"
+                            : "border-border bg-card text-muted-foreground"
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
                 <Field id="fullName" label="Full name" error={errors["fullName"]}>
                   <Input
                     id="fullName"
