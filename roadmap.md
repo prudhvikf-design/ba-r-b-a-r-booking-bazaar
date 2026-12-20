@@ -50,3 +50,17 @@
 - [ ] Owner: sign up again, then grant admin and link the copied salons to the account
 - [ ] Owner: enable Google and phone (SMS) providers in Supabase Auth; set Site URL to the Vercel domain
 - [ ] Build screens: offers, tips, reviews with media, nearby search, staff phone/portfolio, approvals queue, leads analytics, daily reports, audit log
+
+## Completed 20 Dec 2026 (own Supabase)
+- [x] Mobile + password accounts; Customer / Salon owner registration; role-separated dashboards (admin sees all)
+- [x] Offers (owner tab, customer home + salon page)
+- [x] Staff: mobile, photo, portfolio, EMP codes, service assignment
+- [x] Reviews (5/10, text, photos, video) and tips; tips and ratings in staff reports
+- [x] Salon logo, cover upload, photo gallery, state, map location; Near me search with distance; Tirupati first
+- [x] Approval queue with private documents and notes; owner Leads and Revenue/profit tabs; admin Activity, Daily reports (nightly job), Audit log
+
+## Still open
+- [ ] Online payments (Razorpay account + keys needed)
+- [ ] SMS / WhatsApp / email notifications (provider needed)
+- [ ] Android APK build and Play Store listing
+- [ ] Password reset for mobile accounts (needs SMS provider)
