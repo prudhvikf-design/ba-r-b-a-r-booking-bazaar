@@ -41,6 +41,7 @@ import { BookingStatusBadge, DemoBadge, SalonStatusBadge } from "@/components/st
 import { EmptyState, ErrorState, ListSkeleton } from "@/components/states";
 import { ManageBookings, type ManagedBooking } from "@/components/booking/manage-bookings";
 import { useAuth } from "@/lib/auth";
+import { ResetLinkButton } from "@/components/admin/admin-extra";
 import { formatDateTime, formatDuration, formatINR, formatLongDate } from "@/lib/format";
 import { errorMessage } from "@/lib/errors";
 import type { AppRole, Salon, SalonStatus } from "@/lib/types";
@@ -448,6 +449,7 @@ export function AdminUsers() {
                   </div>
                 )}
                 <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-3">
+                  <ResetLinkButton userId={customer.id} name={displayName} />
                   <CustomerAdminActions
                     customer={customer}
                     isSelf={customer.id === user?.id}

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Check, FileText, RefreshCw, X } from "lucide-react";
+import { Check, FileText, KeyRound, RefreshCw, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,7 @@ import {
 import { EmptyState, ErrorState, ListSkeleton } from "@/components/states";
 import { addDaysToDateString, formatDateTime, formatINR, istDateString } from "@/lib/format";
 import { errorMessage } from "@/lib/errors";
+import { adminPasswordResetLink } from "@/lib/admin-manage.functions";
 
 /* ------------------------------------------------------------------ approvals */
 
@@ -316,5 +317,49 @@ export function AdminAuditLog() {
         </li>
       ))}
     </ul>
+  );
+}
+
+/* ------------------------------------------------------------------ password reset */
+
+/** Creates a one-time reset link the admin can send to the user by WhatsApp or SMS. */
+export function ResetLinkButton({ userId, name }: { userId: string; name: string }) {
+  const [link, setLink] = useState<string | null>(null);
+  const make = useMutation({
+    mutationFn: () =>
+      adminPasswordResetLink({ data: { userId, origin: window.location.origin } }),
+    onSuccess: (r) => setLink(r.link),
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+  const copy = async () => {
+    if (!link) return;
+    try {
+      await navigator.clipboard.writeText(link);
+      toast.success("Link copied. Send it to " + name);
+    } catch {
+      toast.error("Couldn't copy. Press and hold the link to copy it.");
+    }
+  };
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Button size="sm" variant="outline" disabled={make.isPending} onClick={() => make.mutate()}>
+        <KeyRound /> {make.isPending ? "Creating…" : "Password reset link"}
+      </Button>
+      {link && (
+        <>
+          <Button size="sm" variant="hero" onClick={() => void copy()}>
+            Copy link
+          </Button>
+          <a
+            className="text-sm text-primary underline"
+            href={`https://wa.me/?text=${encodeURIComponent(`BaRbaR: set a new password here (one-time link): ${link}`)}`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Send on WhatsApp
+          </a>
+        </>
+      )}
+    </div>
   );
 }

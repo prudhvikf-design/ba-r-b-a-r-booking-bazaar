@@ -152,3 +152,27 @@ export const adminDeleteCustomer = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return { ok: true };
   });
+
+const resetLinkInput = z.object({ userId: z.string().uuid(), origin: z.string().url() });
+
+/**
+ * One-time password reset link for any account, for the admin to send by WhatsApp or SMS.
+ * Mobile accounts have no inbox, so this replaces "email me a reset link".
+ */
+export const adminPasswordResetLink = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: z.input<typeof resetLinkInput>) => resetLinkInput.parse(input))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context);
+    const db = await admin();
+    const { data: user, error: userErr } = await db.auth.admin.getUserById(data.userId);
+    if (userErr || !user.user?.email) throw new Error("Account not found");
+    const origin = new URL(data.origin).origin;
+    const { data: link, error } = await db.auth.admin.generateLink({
+      type: "recovery",
+      email: user.user.email,
+      options: { redirectTo: `${origin}/reset-password` },
+    });
+    if (error || !link.properties?.action_link) throw new Error(error?.message ?? "Could not create link");
+    return { link: link.properties.action_link };
+  });
