@@ -1,5 +1,9 @@
 # BaRbaR roadmap
 
+## Current requests
+- [ ] Add customer-facing AI recommendations that match service, style and area to listed salons/services
+- [ ] Confirm requested `/owner` search/social metadata before changing its page metadata
+
 ## Existing application baseline
 - [x] Backend schema, roles, RLS, booking RPCs, demo seed
 - [x] Landing, auth, search, salon detail, booking flow, bookings history, profile
