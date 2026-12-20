@@ -1071,6 +1071,29 @@ export type Database = {
           searches: number
         }[]
       }
+      admin_approval_queue: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          address: string
+          city: string
+          decision: string
+          documents: Json
+          owner_id: string
+          owner_name: string
+          owner_phone: string
+          request_id: string
+          reviewed_at: string
+          reviewer_notes: string
+          salon_id: string
+          salon_name: string
+          salon_phone: string
+          salon_slug: string
+          salon_status: Database["public"]["Enums"]["salon_status"]
+          services: number
+          staff: number
+          submitted_at: string
+        }[]
+      }
       admin_generate_daily_report: {
         Args: { _day: string }
         Returns: undefined
@@ -1189,6 +1212,10 @@ export type Database = {
           salon_id: string
         }[]
       }
+      owner_submit_documents: {
+        Args: { _paths: string[]; _salon_id: string }
+        Returns: undefined
+      }
       owns_salon: { Args: { _salon_id: string }; Returns: boolean }
       refresh_salon_rating: { Args: { _salon_id: string }; Returns: undefined }
       register_salon: {
@@ -1207,6 +1234,10 @@ export type Database = {
       reschedule_booking: {
         Args: { _booking_id: string; _staff_id?: string; _start_at: string }
         Returns: undefined
+      }
+      salon_leads: {
+        Args: { _from: string; _salon_id: string; _to: string }
+        Returns: Json
       }
       salon_visible: { Args: { _salon_id: string }; Returns: boolean }
       set_booking_status: {

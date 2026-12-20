@@ -11,6 +11,7 @@ import {
   Scissors,
   Store,
   Tag,
+  TrendingUp,
   Users,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -31,6 +32,9 @@ import { ServicesManager } from "@/components/owner/services-manager";
 import { StaffManager } from "@/components/owner/staff-manager";
 import { StaffReports } from "@/components/owner/staff-reports";
 import { OffersManager } from "@/components/owner/offers-manager";
+import { LeadsPanel } from "@/components/owner/leads-panel";
+import { RevenuePanel } from "@/components/owner/revenue-panel";
+import { ApprovalDocuments } from "@/components/owner/approval-documents";
 import { HoursEditor } from "@/components/owner/hours-editor";
 import { ManageBookings, type ManagedBooking } from "@/components/booking/manage-bookings";
 import { useAuth } from "@/lib/auth";
@@ -176,6 +180,7 @@ function OwnerPage() {
               <ReadinessChecklist items={readiness.data.items} />
             </div>
           )}
+          <ApprovalDocuments salonId={salon.id} />
         </div>
       )}
       {salon.status === "suspended" && (
@@ -201,6 +206,12 @@ function OwnerPage() {
           <TabsTrigger value="reports">
             <BarChart3 className="size-4" /> Reports
           </TabsTrigger>
+          <TabsTrigger value="revenue">
+            <IndianRupee className="size-4" /> Revenue
+          </TabsTrigger>
+          <TabsTrigger value="leads">
+            <TrendingUp className="size-4" /> Leads
+          </TabsTrigger>
           <TabsTrigger value="hours">
             <Clock className="size-4" /> Hours
           </TabsTrigger>
@@ -222,6 +233,12 @@ function OwnerPage() {
         </TabsContent>
         <TabsContent value="reports">
           <StaffReports salonId={salon.id} />
+        </TabsContent>
+        <TabsContent value="revenue">
+          <RevenuePanel salonId={salon.id} />
+        </TabsContent>
+        <TabsContent value="leads">
+          <LeadsPanel salonId={salon.id} />
         </TabsContent>
         <TabsContent value="hours">
           <HoursEditor salonId={salon.id} />

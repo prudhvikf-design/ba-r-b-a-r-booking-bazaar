@@ -1,7 +1,11 @@
 import { useState } from "react";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import {
+  Activity,
+  BadgeCheck,
   BarChart3,
+  ClipboardList,
+  History,
   CalendarDays,
   IndianRupee,
   Tags,
@@ -15,6 +19,12 @@ import {
 import { verifyAdminAccess } from "@/lib/admin.functions";
 import { AdminCategories } from "@/components/admin/admin-manage";
 import { AdminReports } from "@/components/admin/admin-reports";
+import {
+  AdminActivity,
+  AdminApprovals,
+  AdminAuditLog,
+  AdminDailyReports,
+} from "@/components/admin/admin-extra";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   AdminBookings,
@@ -51,7 +61,10 @@ export const Route = createFileRoute("/_authenticated/admin")({
 
 const TABS = [
   { value: "overview", label: "Overview", icon: LayoutDashboard },
+  { value: "approvals", label: "Approvals", icon: BadgeCheck },
   { value: "reports", label: "Reports", icon: BarChart3 },
+  { value: "daily", label: "Daily reports", icon: ClipboardList },
+  { value: "activity", label: "Activity", icon: Activity },
   { value: "salons", label: "Salons", icon: Store },
   { value: "users", label: "Customers", icon: Users },
   { value: "staff", label: "Barbers", icon: UserRound },
@@ -59,6 +72,7 @@ const TABS = [
   { value: "categories", label: "Categories", icon: Tags },
   { value: "bookings", label: "Bookings", icon: CalendarDays },
   { value: "commission", label: "Commission", icon: IndianRupee },
+  { value: "audit", label: "Audit log", icon: History },
 ] as const;
 
 type TabValue = (typeof TABS)[number]["value"];
@@ -108,6 +122,18 @@ function AdminPage() {
         <div className="mt-6">
           <TabsContent value="overview">
             <AdminOverview onGo={(v) => setTab(v as TabValue)} />
+          </TabsContent>
+          <TabsContent value="approvals">
+            <AdminApprovals />
+          </TabsContent>
+          <TabsContent value="daily">
+            <AdminDailyReports />
+          </TabsContent>
+          <TabsContent value="activity">
+            <AdminActivity />
+          </TabsContent>
+          <TabsContent value="audit">
+            <AdminAuditLog />
           </TabsContent>
           <TabsContent value="reports">
             <AdminReports />
