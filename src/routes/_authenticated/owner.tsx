@@ -233,7 +233,7 @@ function OwnerAppointments({ salonId }: { salonId: string }) {
       const { data, error } = await supabase
         .from("bookings")
         .select(
-          "id, start_at, end_at, status, service_name, price_paise, notes, staff(name), profiles(full_name, phone)",
+          "id, booking_code, payment_method, finish_by, start_at, end_at, status, service_name, price_paise, notes, staff(name), profiles(full_name, phone)",
         )
         .eq("salon_id", salonId)
         .order("start_at", { ascending: false })

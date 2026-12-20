@@ -1,33 +1,11 @@
-<!-- LOVABLE:BEGIN -->
 > [!IMPORTANT]
-> This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
-> published git history — force pushing, or rebasing/amending/squashing commits
-> that are already pushed — as it rewrites history on Lovable's side and the
-> user will likely lose their project history.
->
-> Commits you push to the connected branch sync back to Lovable and show up in
-> the editor, so keep the branch in a working state.
-
-## What Lovable manages
-
-Rules outside this block are the project's own. Change the pieces below in
-Lovable, not by hand. With the [Lovable MCP](https://mcp.lovable.dev)
-connected, `send_message` asks Lovable to do it; otherwise ask the user to
-use the editor.
-
-- **Database.** Do not add or edit `supabase/migrations/` or `drizzle/`.
-  Ask Lovable to change the schema.
-- **Generated files.** Do not edit a file whose header says it is automatically
-  generated.
-- **AI gateway.** Keep model calls on Lovable's gateway, and keep
-  `LOVABLE_API_KEY` out of browser code.
-- **Connectors.** Lovable provides native connectors. `list_connectors` shows
-  which are enabled; `add_connector` only returns the dashboard link. When a
-  connector is enabled, calls go through the connector gateway and need
-  `LOVABLE_API_KEY`. When Lovable does not provide one, users can bring their
-  own key and store it in Secrets.
-- **Secrets.** Lovable manages them. Do not put secret values in the repo.
-<!-- LOVABLE:END -->
+> Since 20 Dec 2026 BaRbaR's database is its own Supabase project (ref
+> `nntdpcbbaiyhdqkvrmmc`), installed through the Vercel Marketplace and linked to
+> the Vercel project with the `BARBAR_` env prefix. It is no longer Lovable
+> Cloud. Schema changes are new files in `drizzle/migrations/` applied to that
+> project; then regenerate `src/integrations/supabase/types.ts`. Secrets live in
+> Vercel and Supabase, never in the repo (`.env` holds only the public URL and
+> publishable key). Do not force-push or rewrite published history.
 
 ## Project rules (BaRbaR)
 
@@ -39,3 +17,5 @@ use the editor.
 - Money is stored as integer paise and times are interpreted in Asia/Kolkata. Why: avoid float rounding and timezone drift.
 - Code must satisfy the strict tsconfig (`exactOptionalPropertyTypes`, bracket access on index signatures); omit optional RPC args with conditional spreads instead of passing `undefined`.
 - Customer email and consent live in `customer_details`, readable only by that customer or an admin; admin customer history comes only from the admin-checked `admin_list_customers` RPC. Why: salon owners need booking contacts but must not receive customers' private registration records.
+- Reviews and tips are written only through `create_review` and `add_tip` (completed bookings, the booking's customer); salon rating is recalculated by `refresh_salon_rating`, which sets `barbar.system` so `salons_guard` lets it through.
+- Bookings carry `payment_method`, `finish_by` and a generated `booking_code` (BRB-…); staff get a generated `staff_code` (EMP-…). Online payment is refused until a provider is integrated.

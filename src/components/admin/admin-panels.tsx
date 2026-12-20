@@ -951,7 +951,7 @@ export function AdminBookings() {
       const { data, error } = await supabase
         .from("bookings")
         .select(
-          "id, start_at, end_at, status, service_name, price_paise, notes, staff(name), profiles(full_name, phone), salons(name)",
+          "id, booking_code, payment_method, finish_by, start_at, end_at, status, service_name, price_paise, notes, staff(name), profiles(full_name, phone), salons(name)",
         )
         .order("start_at", { ascending: false })
         .limit(500);

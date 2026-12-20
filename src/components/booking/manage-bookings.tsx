@@ -17,9 +17,16 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { formatDateTime, formatINR, formatTime } from "@/lib/format";
+import { formatClock, formatDateTime, formatINR, formatTime } from "@/lib/format";
 import { errorMessage } from "@/lib/errors";
 import type { BookingStatus } from "@/lib/types";
+
+const PAYMENT_LABELS: Record<string, string> = {
+  pay_at_salon: "Pay at salon",
+  cash: "Cash",
+  upi: "UPI",
+  online: "Online",
+};
 
 export interface ManagedBooking {
   id: string;
@@ -29,6 +36,9 @@ export interface ManagedBooking {
   service_name: string;
   price_paise: number;
   notes: string | null;
+  booking_code?: string | null;
+  payment_method?: string | null;
+  finish_by?: string | null;
   staff?: { name: string } | null;
   profiles?: { full_name: string; phone: string | null } | null;
   salons?: { name: string } | null;
@@ -151,7 +161,9 @@ export function ManageBookings({
                       )}
                     </p>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      Booking ID {b.id.slice(0, 8).toUpperCase()}
+                      Booking ID {b.booking_code ?? b.id.slice(0, 8).toUpperCase()}
+                      {b.payment_method ? ` · ${PAYMENT_LABELS[b.payment_method] ?? b.payment_method}` : ""}
+                      {b.finish_by ? ` · Finish by ${formatClock(b.finish_by)}` : ""}
                     </p>
                     {b.notes && (
                       <p className="mt-1 whitespace-pre-line rounded-lg bg-muted/50 p-2 text-sm text-muted-foreground">

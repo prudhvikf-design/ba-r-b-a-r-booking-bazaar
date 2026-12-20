@@ -10,20 +10,121 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.18"
+    PostgrestVersion: "17.2"
   }
   public: {
     Tables: {
+      admin_approval_requests: {
+        Row: {
+          decision: string
+          documents: NonNullable<Json>
+          id: string
+          owner_id: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          reviewer_notes: string | null
+          salon_id: string
+          submitted_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          decision?: string
+          documents?: NonNullable<Json>
+          id?: string
+          owner_id: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          reviewer_notes?: string | null
+          salon_id: string
+          submitted_at?: string
+        }
+        Update: {
+          decision?: string
+          documents?: NonNullable<Json>
+          id?: string
+          owner_id?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          reviewer_notes?: string | null
+          salon_id?: string
+          submitted_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admin_approval_requests_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "admin_approval_requests_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "admin_approval_requests_salon_id_fkey"
+            columns: ["salon_id"]
+            isOneToOne: false
+            referencedRelation: "salons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      audit_logs: {
+        Row: {
+          action: string
+          actor_id: string | null
+          created_at: string
+          entity_id: string | null
+          entity_type: string
+          id: number
+          metadata: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id?: string | null
+          created_at?: string
+          entity_id?: string | null
+          entity_type: string
+          id?: never
+          metadata?: NonNullable<Json>
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+          entity_id?: string | null
+          entity_type?: string
+          id?: never
+          metadata?: NonNullable<Json>
+        }
+        Relationships: [
+          {
+            foreignKeyName: "audit_logs_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bookings: {
         Row: {
+          booking_code: string | null
           cancel_reason: string | null
           cancelled_by: string | null
           created_at: string
           customer_id: string
           duration_min: number
           end_at: string
+          finish_by: string | null
           id: string
           notes: string | null
+          payment_method: Database["public"]["Enums"]["payment_method"]
           price_paise: number
           salon_id: string
           service_id: string
@@ -35,14 +136,17 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          booking_code?: string | null
           cancel_reason?: string | null
           cancelled_by?: string | null
           created_at?: string
           customer_id: string
           duration_min: number
           end_at: string
+          finish_by?: string | null
           id?: string
           notes?: string | null
+          payment_method?: Database["public"]["Enums"]["payment_method"]
           price_paise: number
           salon_id: string
           service_id: string
@@ -53,14 +157,17 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          booking_code?: string | null
           cancel_reason?: string | null
           cancelled_by?: string | null
           created_at?: string
           customer_id?: string
           duration_min?: number
           end_at?: string
+          finish_by?: string | null
           id?: string
           notes?: string | null
+          payment_method?: Database["public"]["Enums"]["payment_method"]
           price_paise?: number
           salon_id?: string
           service_id?: string
@@ -134,6 +241,212 @@ export type Database = {
           },
         ]
       }
+      daily_reports: {
+        Row: {
+          completed_services: number
+          details: NonNullable<Json>
+          generated_at: string
+          highest_booking_salon_id: string | null
+          id: string
+          most_visited_salon_id: string | null
+          popular_service_id: string | null
+          report_date: string
+          revenue_paise: number
+          total_bookings: number
+          total_customers: number
+          total_logins: number
+          total_salon_visits: number
+        }
+        ComputedFields: never
+        Insert: {
+          completed_services?: number
+          details?: NonNullable<Json>
+          generated_at?: string
+          highest_booking_salon_id?: string | null
+          id?: string
+          most_visited_salon_id?: string | null
+          popular_service_id?: string | null
+          report_date: string
+          revenue_paise?: number
+          total_bookings?: number
+          total_customers?: number
+          total_logins?: number
+          total_salon_visits?: number
+        }
+        Update: {
+          completed_services?: number
+          details?: NonNullable<Json>
+          generated_at?: string
+          highest_booking_salon_id?: string | null
+          id?: string
+          most_visited_salon_id?: string | null
+          popular_service_id?: string | null
+          report_date?: string
+          revenue_paise?: number
+          total_bookings?: number
+          total_customers?: number
+          total_logins?: number
+          total_salon_visits?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "daily_reports_highest_booking_salon_id_fkey"
+            columns: ["highest_booking_salon_id"]
+            isOneToOne: false
+            referencedRelation: "salons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "daily_reports_most_visited_salon_id_fkey"
+            columns: ["most_visited_salon_id"]
+            isOneToOne: false
+            referencedRelation: "salons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "daily_reports_popular_service_id_fkey"
+            columns: ["popular_service_id"]
+            isOneToOne: false
+            referencedRelation: "services"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      offers: {
+        Row: {
+          created_at: string
+          description: string | null
+          discount_paise: number | null
+          discount_percent: number | null
+          ends_at: string
+          id: string
+          promotional_price_paise: number | null
+          salon_id: string
+          service_id: string | null
+          starts_at: string
+          status: Database["public"]["Enums"]["offer_status"]
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description?: string | null
+          discount_paise?: number | null
+          discount_percent?: number | null
+          ends_at: string
+          id?: string
+          promotional_price_paise?: number | null
+          salon_id: string
+          service_id?: string | null
+          starts_at: string
+          status?: Database["public"]["Enums"]["offer_status"]
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          discount_paise?: number | null
+          discount_percent?: number | null
+          ends_at?: string
+          id?: string
+          promotional_price_paise?: number | null
+          salon_id?: string
+          service_id?: string | null
+          starts_at?: string
+          status?: Database["public"]["Enums"]["offer_status"]
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "offers_salon_id_fkey"
+            columns: ["salon_id"]
+            isOneToOne: false
+            referencedRelation: "salons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "offers_service_id_fkey"
+            columns: ["service_id"]
+            isOneToOne: false
+            referencedRelation: "services"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payments: {
+        Row: {
+          amount_paise: number
+          booking_id: string
+          created_at: string
+          customer_id: string
+          id: string
+          method: Database["public"]["Enums"]["payment_method"]
+          paid_at: string | null
+          provider: string | null
+          provider_reference: string | null
+          refunded_at: string | null
+          salon_id: string
+          status: Database["public"]["Enums"]["payment_status"]
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_paise: number
+          booking_id: string
+          created_at?: string
+          customer_id: string
+          id?: string
+          method: Database["public"]["Enums"]["payment_method"]
+          paid_at?: string | null
+          provider?: string | null
+          provider_reference?: string | null
+          refunded_at?: string | null
+          salon_id: string
+          status?: Database["public"]["Enums"]["payment_status"]
+          updated_at?: string
+        }
+        Update: {
+          amount_paise?: number
+          booking_id?: string
+          created_at?: string
+          customer_id?: string
+          id?: string
+          method?: Database["public"]["Enums"]["payment_method"]
+          paid_at?: string | null
+          provider?: string | null
+          provider_reference?: string | null
+          refunded_at?: string | null
+          salon_id?: string
+          status?: Database["public"]["Enums"]["payment_status"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payments_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: true
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_salon_id_fkey"
+            columns: ["salon_id"]
+            isOneToOne: false
+            referencedRelation: "salons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           city: string | null
@@ -161,6 +474,166 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      reviews: {
+        Row: {
+          body: string | null
+          booking_id: string
+          created_at: string
+          customer_id: string
+          id: string
+          is_published: boolean
+          photo_urls: string[]
+          rating: number
+          rating_scale: Database["public"]["Enums"]["review_rating_scale"]
+          salon_id: string
+          staff_id: string
+          video_urls: string[]
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string | null
+          booking_id: string
+          created_at?: string
+          customer_id: string
+          id?: string
+          is_published?: boolean
+          photo_urls?: string[]
+          rating: number
+          rating_scale?: Database["public"]["Enums"]["review_rating_scale"]
+          salon_id: string
+          staff_id: string
+          video_urls?: string[]
+        }
+        Update: {
+          body?: string | null
+          booking_id?: string
+          created_at?: string
+          customer_id?: string
+          id?: string
+          is_published?: boolean
+          photo_urls?: string[]
+          rating?: number
+          rating_scale?: Database["public"]["Enums"]["review_rating_scale"]
+          salon_id?: string
+          staff_id?: string
+          video_urls?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reviews_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: true
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reviews_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reviews_salon_id_fkey"
+            columns: ["salon_id"]
+            isOneToOne: false
+            referencedRelation: "salons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reviews_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      salon_costs: {
+        Row: {
+          amount_paise: number
+          category: string
+          cost_date: string
+          created_at: string
+          created_by: string | null
+          description: string
+          id: string
+          salon_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_paise: number
+          category?: string
+          cost_date: string
+          created_at?: string
+          created_by?: string | null
+          description: string
+          id?: string
+          salon_id: string
+        }
+        Update: {
+          amount_paise?: number
+          category?: string
+          cost_date?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          id?: string
+          salon_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "salon_costs_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "salon_costs_salon_id_fkey"
+            columns: ["salon_id"]
+            isOneToOne: false
+            referencedRelation: "salons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      salon_events: {
+        Row: {
+          city: string | null
+          created_at: string
+          event: string
+          id: number
+          salon_id: string | null
+          service_category: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          city?: string | null
+          created_at?: string
+          event: string
+          id?: never
+          salon_id?: string | null
+          service_category?: string | null
+        }
+        Update: {
+          city?: string | null
+          created_at?: string
+          event?: string
+          id?: never
+          salon_id?: string | null
+          service_category?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "salon_events_salon_id_fkey"
+            columns: ["salon_id"]
+            isOneToOne: false
+            referencedRelation: "salons"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       salon_hours: {
         Row: {
@@ -201,12 +674,16 @@ export type Database = {
           amenities: string[]
           area: string
           city: string
+          country: string
           cover_image: string | null
           created_at: string
           description: string | null
           gender: Database["public"]["Enums"]["salon_gender"]
           id: string
           is_demo: boolean
+          latitude: number | null
+          logo_url: string | null
+          longitude: number | null
           name: string
           owner_id: string | null
           phone: string | null
@@ -214,6 +691,7 @@ export type Database = {
           rating: number | null
           review_count: number
           slug: string
+          state: string | null
           status: Database["public"]["Enums"]["salon_status"]
           tagline: string | null
           updated_at: string
@@ -224,12 +702,16 @@ export type Database = {
           amenities?: string[]
           area: string
           city: string
+          country?: string
           cover_image?: string | null
           created_at?: string
           description?: string | null
           gender?: Database["public"]["Enums"]["salon_gender"]
           id?: string
           is_demo?: boolean
+          latitude?: number | null
+          logo_url?: string | null
+          longitude?: number | null
           name: string
           owner_id?: string | null
           phone?: string | null
@@ -237,6 +719,7 @@ export type Database = {
           rating?: number | null
           review_count?: number
           slug: string
+          state?: string | null
           status?: Database["public"]["Enums"]["salon_status"]
           tagline?: string | null
           updated_at?: string
@@ -246,12 +729,16 @@ export type Database = {
           amenities?: string[]
           area?: string
           city?: string
+          country?: string
           cover_image?: string | null
           created_at?: string
           description?: string | null
           gender?: Database["public"]["Enums"]["salon_gender"]
           id?: string
           is_demo?: boolean
+          latitude?: number | null
+          logo_url?: string | null
+          longitude?: number | null
           name?: string
           owner_id?: string | null
           phone?: string | null
@@ -259,6 +746,7 @@ export type Database = {
           rating?: number | null
           review_count?: number
           slug?: string
+          state?: string | null
           status?: Database["public"]["Enums"]["salon_status"]
           tagline?: string | null
           updated_at?: string
@@ -269,6 +757,45 @@ export type Database = {
             columns: ["owner_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      service_categories: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          is_active: boolean
+          name: string
+          salon_id: string | null
+          sort_order: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          name: string
+          salon_id?: string | null
+          sort_order?: number
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          name?: string
+          salon_id?: string | null
+          sort_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "service_categories_salon_id_fkey"
+            columns: ["salon_id"]
+            isOneToOne: false
+            referencedRelation: "salons"
             referencedColumns: ["id"]
           },
         ]
@@ -332,8 +859,11 @@ export type Database = {
           id: string
           is_active: boolean
           name: string
+          phone: string | null
+          portfolio_urls: string[]
           salon_id: string
           specialties: string[]
+          staff_code: string | null
           title: string | null
           updated_at: string
           years_experience: number | null
@@ -346,8 +876,11 @@ export type Database = {
           id?: string
           is_active?: boolean
           name: string
+          phone?: string | null
+          portfolio_urls?: string[]
           salon_id: string
           specialties?: string[]
+          staff_code?: string | null
           title?: string | null
           updated_at?: string
           years_experience?: number | null
@@ -359,8 +892,11 @@ export type Database = {
           id?: string
           is_active?: boolean
           name?: string
+          phone?: string | null
+          portfolio_urls?: string[]
           salon_id?: string
           specialties?: string[]
+          staff_code?: string | null
           title?: string | null
           updated_at?: string
           years_experience?: number | null
@@ -371,6 +907,106 @@ export type Database = {
             columns: ["salon_id"]
             isOneToOne: false
             referencedRelation: "salons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff_services: {
+        Row: {
+          created_at: string
+          service_id: string
+          staff_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          service_id: string
+          staff_id: string
+        }
+        Update: {
+          created_at?: string
+          service_id?: string
+          staff_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_services_service_id_fkey"
+            columns: ["service_id"]
+            isOneToOne: false
+            referencedRelation: "services"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_services_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tips: {
+        Row: {
+          amount_paise: number
+          booking_id: string
+          created_at: string
+          customer_id: string
+          id: string
+          paid_at: string | null
+          payment_status: Database["public"]["Enums"]["payment_status"]
+          salon_id: string
+          staff_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_paise: number
+          booking_id: string
+          created_at?: string
+          customer_id: string
+          id?: string
+          paid_at?: string | null
+          payment_status?: Database["public"]["Enums"]["payment_status"]
+          salon_id: string
+          staff_id: string
+        }
+        Update: {
+          amount_paise?: number
+          booking_id?: string
+          created_at?: string
+          customer_id?: string
+          id?: string
+          paid_at?: string | null
+          payment_status?: Database["public"]["Enums"]["payment_status"]
+          salon_id?: string
+          staff_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tips_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tips_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tips_salon_id_fkey"
+            columns: ["salon_id"]
+            isOneToOne: false
+            referencedRelation: "salons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tips_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
             referencedColumns: ["id"]
           },
         ]
@@ -418,6 +1054,24 @@ export type Database = {
           staff_id: string
         }[]
       }
+      add_tip: {
+        Args: { _amount_paise: number; _booking_id: string }
+        Returns: string
+      }
+      admin_activity: {
+        Args: { _from: string; _to: string }
+        Returns: {
+          day: string
+          logins: number
+          registrations: number
+          salon_views: number
+          searches: number
+        }[]
+      }
+      admin_generate_daily_report: {
+        Args: { _day: string }
+        Returns: undefined
+      }
       admin_list_customers: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -445,6 +1099,14 @@ export type Database = {
         }[]
       }
       admin_overview: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_review_salon: {
+        Args: { _approve: boolean; _notes?: string; _salon_id: string }
+        Returns: undefined
+      }
+      admin_set_review_published: {
+        Args: { _published: boolean; _review_id: string }
+        Returns: undefined
+      }
       admin_set_role: {
         Args: {
           _grant: boolean
@@ -463,7 +1125,9 @@ export type Database = {
       }
       create_booking: {
         Args: {
+          _finish_by?: string
           _notes?: string
+          _payment_method?: Database["public"]["Enums"]["payment_method"]
           _salon_id: string
           _service_id: string
           _staff_id: string
@@ -471,6 +1135,18 @@ export type Database = {
         }
         Returns: string
       }
+      create_review: {
+        Args: {
+          _booking_id: string
+          _photo_urls?: string[]
+          _rating: number
+          _scale?: Database["public"]["Enums"]["review_rating_scale"]
+          _text?: string
+          _video_url?: string
+        }
+        Returns: string
+      }
+      generate_daily_report: { Args: { _day?: string }; Returns: undefined }
       get_available_slots: {
         Args: {
           _date: string
@@ -491,7 +1167,27 @@ export type Database = {
         Args: { _customer_id: string }
         Returns: boolean
       }
+      mark_payment_received: {
+        Args: { _booking_id: string }
+        Returns: undefined
+      }
+      mark_tip_received: { Args: { _tip_id: string }; Returns: undefined }
+      nearby_salons: {
+        Args: { _lat: number; _lng: number; _radius_km?: number }
+        Returns: {
+          distance_km: number
+          salon_id: string
+        }[]
+      }
+      nearby_salons_within: {
+        Args: { _lat: number; _lng: number; _radius_km?: number }
+        Returns: {
+          distance_km: number
+          salon_id: string
+        }[]
+      }
       owns_salon: { Args: { _salon_id: string }; Returns: boolean }
+      refresh_salon_rating: { Args: { _salon_id: string }; Returns: undefined }
       register_salon: {
         Args: {
           _address_line: string
@@ -517,6 +1213,15 @@ export type Database = {
         }
         Returns: undefined
       }
+      track_salon_event: {
+        Args: {
+          _city?: string
+          _event: string
+          _salon_id?: string
+          _service_category?: string
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       app_role: "admin" | "salon_owner" | "customer"
@@ -526,6 +1231,10 @@ export type Database = {
         | "completed"
         | "cancelled"
         | "no_show"
+      offer_status: "draft" | "active" | "expired" | "disabled"
+      payment_method: "online" | "pay_at_salon" | "cash" | "upi"
+      payment_status: "pending" | "paid" | "failed" | "refunded"
+      review_rating_scale: "five" | "ten"
       salon_gender: "unisex" | "men" | "women"
       salon_status: "pending" | "active" | "suspended"
     }
@@ -663,8 +1372,13 @@ export const Constants = {
         "cancelled",
         "no_show",
       ],
+      offer_status: ["draft", "active", "expired", "disabled"],
+      payment_method: ["online", "pay_at_salon", "cash", "upi"],
+      payment_status: ["pending", "paid", "failed", "refunded"],
+      review_rating_scale: ["five", "ten"],
       salon_gender: ["unisex", "men", "women"],
       salon_status: ["pending", "active", "suspended"],
     },
   },
 } as const
+

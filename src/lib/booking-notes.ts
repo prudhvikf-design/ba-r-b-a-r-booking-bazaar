@@ -1,8 +1,4 @@
-/**
- * Until the bookings table has its own payment and instruction columns (migration 0005),
- * the customer's choices travel to the salon inside the booking note, which create_booking
- * already stores and shows to the owner.
- */
+/** Payment choices offered at booking (online payment is not live yet). */
 export const PAYMENT_CHOICES = [
   { value: "pay_at_salon", label: "Pay at salon" },
   { value: "cash", label: "Cash" },

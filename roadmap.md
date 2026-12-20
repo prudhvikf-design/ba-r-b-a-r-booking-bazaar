@@ -43,3 +43,10 @@
 - [ ] Connect an SMS provider in Lovable Cloud after DLT registration (owner action)
 - [ ] Approve at least one real salon so search shows listings (owner/admin action)
 - [ ] Configure payment provider credentials securely in deployment environment (never commit secrets)
+
+## Moved to own Supabase on Vercel (20 Dec 2026)
+- [x] New Supabase project via Vercel Marketplace; migrations 0000–0006 applied; 2 salons copied
+- [x] Vercel env vars point at the new project; Google sign-in uses Supabase OAuth
+- [ ] Owner: sign up again, then grant admin and link the copied salons to the account
+- [ ] Owner: enable Google and phone (SMS) providers in Supabase Auth; set Site URL to the Vercel domain
+- [ ] Build screens: offers, tips, reviews with media, nearby search, staff phone/portfolio, approvals queue, leads analytics, daily reports, audit log

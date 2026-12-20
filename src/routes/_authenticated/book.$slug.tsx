@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { PAYMENT_CHOICES, composeBookingNotes, freeTextBudget, type PaymentChoice } from "@/lib/booking-notes";
+import { PAYMENT_CHOICES, NOTES_MAX, type PaymentChoice } from "@/lib/booking-notes";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DemoBadge, DemoNotice } from "@/components/status-badge";
 import { EmptyState, ErrorState } from "@/components/states";
@@ -61,7 +61,7 @@ function BookPage() {
   const [notes, setNotes] = useState("");
   const [payment, setPayment] = useState<PaymentChoice>("pay_at_salon");
   const [finishBy, setFinishBy] = useState("");
-  const notesBudget = freeTextBudget({ payment, finishBy });
+  const notesBudget = NOTES_MAX;
 
   // Skip to the first open day if today is closed.
   useEffect(() => {
@@ -84,7 +84,9 @@ function BookPage() {
         _service_id: serviceId!,
         _staff_id: staffId as string,
         _start_at: slot!,
-        _notes: composeBookingNotes({ payment, finishBy, notes }),
+        _payment_method: payment,
+        ...(notes.trim() ? { _notes: notes.trim() } : {}),
+        ...(/^\d{2}:\d{2}$/.test(finishBy) ? { _finish_by: finishBy } : {}),
       });
       if (err) throw err;
       return data as string;
