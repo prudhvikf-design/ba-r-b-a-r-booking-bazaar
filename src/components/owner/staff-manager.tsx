@@ -31,6 +31,8 @@ import { EmptyState, ErrorState, ListSkeleton } from "@/components/states";
 import { initials } from "@/lib/format";
 import type { Staff } from "@/lib/types";
 import { errorMessage } from "@/lib/errors";
+import { normalizeIndianPhone } from "@/lib/customer-auth";
+import { uploadMedia } from "@/lib/upload";
 
 const schema = z.object({
   name: z.string().trim().min(2, "Enter a name").max(80),
@@ -38,6 +40,11 @@ const schema = z.object({
   years: z.string().refine((v) => v === "" || (/^\d+$/.test(v) && Number(v) <= 60), "0–60 years"),
   specialties: z.string().max(300),
   bio: z.string().trim().max(500),
+  phone: z
+    .string()
+    .trim()
+    .refine((v) => v === "" || normalizeIndianPhone(v) !== null, "Enter a valid Indian mobile number")
+    .transform((v) => (v === "" ? "" : normalizeIndianPhone(v)!)),
 });
 
 export function StaffManager({ salonId }: { salonId: string }) {
@@ -54,10 +61,24 @@ export function StaffManager({ salonId }: { salonId: string }) {
       return data ?? [];
     },
   });
+  const links = useQuery({
+    queryKey: ["owner", "staff-services", salonId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("staff_services")
+        .select("staff_id, service_id, services!inner(salon_id)")
+        .eq("services.salon_id", salonId);
+      if (error) throw error;
+      return (data ?? []).map((l) => ({ staff_id: l.staff_id, service_id: l.service_id }));
+    },
+  });
+  const assigned = new Map<string, number>();
+  for (const l of links.data ?? []) assigned.set(l.staff_id, (assigned.get(l.staff_id) ?? 0) + 1);
   const [editing, setEditing] = useState<Staff | "new" | null>(null);
   const [deleting, setDeleting] = useState<Staff | null>(null);
   const invalidate = () => {
     qc.invalidateQueries({ queryKey: ["owner", "staff", salonId] });
+    qc.invalidateQueries({ queryKey: ["owner", "staff-services", salonId] });
     qc.invalidateQueries({ queryKey: ["salon"] });
   };
   const toggle = useMutation({
@@ -125,9 +146,18 @@ export function StaffManager({ salonId }: { salonId: string }) {
               key={s.id}
               className="flex items-start gap-3 rounded-xl border border-border bg-card p-4"
             >
-              <span className="grid size-11 shrink-0 place-items-center rounded-full bg-gold-gradient font-display font-bold text-primary-foreground">
-                {initials(s.name)}
-              </span>
+              {s.avatar_url ? (
+                <img
+                  src={s.avatar_url}
+                  alt=""
+                  className="size-11 shrink-0 rounded-full object-cover"
+                  loading="lazy"
+                />
+              ) : (
+                <span className="grid size-11 shrink-0 place-items-center rounded-full bg-gold-gradient font-display font-bold text-primary-foreground">
+                  {initials(s.name)}
+                </span>
+              )}
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="font-medium">{s.name}</p>
@@ -138,7 +168,10 @@ export function StaffManager({ salonId }: { salonId: string }) {
                   {s.years_experience != null ? ` · ${s.years_experience} yrs` : ""}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  Employee ID {s.id.slice(0, 8).toUpperCase()}
+                  Employee ID {s.staff_code ?? s.id.slice(0, 8).toUpperCase()}
+                  {s.phone ? ` · ${s.phone}` : ""}
+                  {` · ${assigned.get(s.id) ?? 0} services`}
+                  {s.portfolio_urls.length ? ` · ${s.portfolio_urls.length} portfolio photos` : ""}
                 </p>
                 <div className="mt-2 flex items-center gap-1">
                   <Switch
@@ -172,6 +205,11 @@ export function StaffManager({ salonId }: { salonId: string }) {
         <StaffDialog
           salonId={salonId}
           staff={editing === "new" ? null : editing}
+          assignedServiceIds={
+            editing === "new"
+              ? []
+              : (links.data ?? []).filter((l) => l.staff_id === editing.id).map((l) => l.service_id)
+          }
           onClose={() => setEditing(null)}
           onSaved={invalidate}
         />
@@ -205,18 +243,53 @@ export function StaffManager({ salonId }: { salonId: string }) {
 function StaffDialog({
   salonId,
   staff,
+  assignedServiceIds,
   onClose,
   onSaved,
 }: {
   salonId: string;
   staff: Staff | null;
+  assignedServiceIds: string[];
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const services = useQuery({
+    queryKey: ["owner", "services", salonId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("services")
+        .select("*")
+        .eq("salon_id", salonId)
+        .order("sort_order")
+        .order("name");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+  const [serviceIds, setServiceIds] = useState<string[]>(assignedServiceIds);
+  const [avatar, setAvatar] = useState<string | null>(staff?.avatar_url ?? null);
+  const [portfolio, setPortfolio] = useState<string[]>(staff?.portfolio_urls ?? []);
+  const [uploading, setUploading] = useState(false);
+  const upload = async (files: FileList | null, target: "avatar" | "portfolio") => {
+    if (!files?.length) return;
+    setUploading(true);
+    try {
+      const list = Array.from(files).slice(0, target === "avatar" ? 1 : 20 - portfolio.length);
+      const urls: string[] = [];
+      for (const f of list) urls.push(await uploadMedia("staff-portfolio", salonId, f));
+      if (target === "avatar") setAvatar(urls[0] ?? null);
+      else setPortfolio((p) => [...p, ...urls].slice(0, 20));
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setUploading(false);
+    }
+  };
   const [form, setForm] = useState({
     name: staff?.name ?? "",
     title: staff?.title ?? "",
     years: staff?.years_experience != null ? String(staff.years_experience) : "",
+    phone: staff?.phone ?? "",
     specialties: staff?.specialties.join(", ") ?? "",
     bio: staff?.bio ?? "",
   });
@@ -241,11 +314,32 @@ function StaffDialog({
           .slice(0, 8)
           .map((x) => x.slice(0, 30)),
         bio: p.data.bio || null,
+        phone: p.data.phone || null,
+        avatar_url: avatar,
+        portfolio_urls: portfolio,
       };
-      const { error } = staff
-        ? await supabase.from("staff").update(row).eq("id", staff.id)
-        : await supabase.from("staff").insert({ ...row, salon_id: salonId });
-      if (error) throw error;
+      let staffId = staff?.id;
+      if (staff) {
+        const { error } = await supabase.from("staff").update(row).eq("id", staff.id);
+        if (error) throw error;
+      } else {
+        const { data, error } = await supabase
+          .from("staff")
+          .insert({ ...row, salon_id: salonId })
+          .select("id")
+          .single();
+        if (error) throw error;
+        staffId = data.id;
+      }
+      // Replace this member's service assignments with the ticked ones.
+      const { error: delErr } = await supabase.from("staff_services").delete().eq("staff_id", staffId!);
+      if (delErr) throw delErr;
+      if (serviceIds.length) {
+        const { error: insErr } = await supabase
+          .from("staff_services")
+          .insert(serviceIds.map((service_id) => ({ staff_id: staffId!, service_id })));
+        if (insErr) throw insErr;
+      }
     },
     onSuccess: () => {
       toast.success(staff ? "Team member updated" : "Team member added");
@@ -262,7 +356,7 @@ function StaffDialog({
     );
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent>
+      <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-display text-2xl">
             {staff ? "Edit team member" : "Add team member"}
@@ -306,6 +400,94 @@ function StaffDialog({
             {err("years")}
           </div>
           <div className="space-y-1.5 sm:col-span-2">
+            <Label htmlFor="st-phone">Mobile number</Label>
+            <Input
+              id="st-phone"
+              type="tel"
+              inputMode="tel"
+              value={form.phone}
+              onChange={(e) => setForm({ ...form, phone: e.target.value })}
+              placeholder="98765 43210"
+            />
+            {err("phone")}
+          </div>
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label htmlFor="st-photo">Profile photo</Label>
+            <div className="flex items-center gap-3">
+              {avatar ? (
+                <img src={avatar} alt="" className="size-14 rounded-full object-cover" />
+              ) : (
+                <span className="grid size-14 place-items-center rounded-full bg-muted text-sm text-muted-foreground">
+                  {initials(form.name)}
+                </span>
+              )}
+              <Input
+                id="st-photo"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={(e) => void upload(e.target.files, "avatar")}
+              />
+              {avatar && (
+                <Button type="button" variant="ghost" size="sm" onClick={() => setAvatar(null)}>
+                  Remove
+                </Button>
+              )}
+            </div>
+          </div>
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label htmlFor="st-portfolio">Portfolio photos ({portfolio.length}/20)</Label>
+            {portfolio.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {portfolio.map((url) => (
+                  <button
+                    key={url}
+                    type="button"
+                    onClick={() => setPortfolio((p) => p.filter((u) => u !== url))}
+                    className="relative"
+                    aria-label="Remove portfolio photo"
+                  >
+                    <img src={url} alt="" className="size-16 rounded-lg object-cover" />
+                    <span className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full bg-destructive text-xs text-destructive-foreground">
+                      ×
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+            <Input
+              id="st-portfolio"
+              type="file"
+              multiple
+              accept="image/jpeg,image/png,image/webp"
+              disabled={portfolio.length >= 20}
+              onChange={(e) => void upload(e.target.files, "portfolio")}
+            />
+          </div>
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label>Services this member performs</Label>
+            {services.data?.length ? (
+              <div className="grid gap-1.5 sm:grid-cols-2">
+                {services.data.map((sv) => (
+                  <label key={sv.id} className="flex items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      className="size-4 accent-primary"
+                      checked={serviceIds.includes(sv.id)}
+                      onChange={(e) =>
+                        setServiceIds((ids) =>
+                          e.target.checked ? [...ids, sv.id] : ids.filter((x) => x !== sv.id),
+                        )
+                      }
+                    />
+                    {sv.name}
+                  </label>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">Add services first, then assign them here.</p>
+            )}
+          </div>
+          <div className="space-y-1.5 sm:col-span-2">
             <Label htmlFor="st-spec">Specialties (comma separated)</Label>
             <Input
               id="st-spec"
@@ -328,8 +510,8 @@ function StaffDialog({
           <Button variant="ghost" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit" form="staff-form" variant="hero" disabled={m.isPending}>
-            {m.isPending ? "Saving…" : "Save"}
+          <Button type="submit" form="staff-form" variant="hero" disabled={m.isPending || uploading}>
+            {uploading ? "Uploading…" : m.isPending ? "Saving…" : "Save"}
           </Button>
         </DialogFooter>
       </DialogContent>

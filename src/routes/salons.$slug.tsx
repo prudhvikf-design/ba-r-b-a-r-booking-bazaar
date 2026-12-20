@@ -204,9 +204,18 @@ function SalonDetailPage() {
                       key={st.id}
                       className="flex gap-3 rounded-xl border border-border bg-card p-4"
                     >
-                      <span className="grid size-12 shrink-0 place-items-center rounded-full bg-gold-gradient font-display text-lg font-bold text-primary-foreground">
-                        {initials(st.name)}
-                      </span>
+                      {st.avatar_url ? (
+                        <img
+                          src={st.avatar_url}
+                          alt=""
+                          className="size-12 shrink-0 rounded-full object-cover"
+                          loading="lazy"
+                        />
+                      ) : (
+                        <span className="grid size-12 shrink-0 place-items-center rounded-full bg-gold-gradient font-display text-lg font-bold text-primary-foreground">
+                          {initials(st.name)}
+                        </span>
+                      )}
                       <div className="min-w-0">
                         <p className="font-semibold">{st.name}</p>
                         <p className="text-sm text-primary">
@@ -220,6 +229,20 @@ function SalonDetailPage() {
                               <Badge key={sp} variant="muted">
                                 {sp}
                               </Badge>
+                            ))}
+                          </div>
+                        )}
+                        {st.portfolio_urls.length > 0 && (
+                          <div className="mt-2 flex gap-1.5 overflow-x-auto">
+                            {st.portfolio_urls.slice(0, 8).map((url) => (
+                              <a key={url} href={url} target="_blank" rel="noreferrer">
+                                <img
+                                  src={url}
+                                  alt={`${st.name} portfolio`}
+                                  className="size-16 shrink-0 rounded-lg object-cover"
+                                  loading="lazy"
+                                />
+                              </a>
                             ))}
                           </div>
                         )}
