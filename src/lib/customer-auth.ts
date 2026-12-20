@@ -72,3 +72,27 @@ export function codeVerifyError(message: string): string {
   }
   return message;
 }
+
+/**
+ * Accounts sign in with mobile number and password. Supabase password sign-in needs an
+ * email, so each mobile number maps to a private login address that never receives mail.
+ */
+export const PHONE_LOGIN_DOMAIN = "phone.barbar.app";
+
+export function phoneLoginEmail(phone: string): string | null {
+  const e164 = normalizeIndianPhone(phone);
+  return e164 ? `${e164.slice(1)}@${PHONE_LOGIN_DOMAIN}` : null;
+}
+
+/** Accept either a mobile number or an email as the sign-in name. */
+export function loginEmailFor(username: string): string | null {
+  const value = username.trim().toLowerCase();
+  if (value.includes("@")) return customerEmailSchema.safeParse(value).success ? value : null;
+  return phoneLoginEmail(value);
+}
+
+export const simpleRegistrationSchema = z.object({
+  fullName: z.string().trim().min(2, "Enter your name").max(100),
+  phone: indianPhoneSchema,
+  password: z.string().min(6, "At least 6 characters").max(72),
+});

@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { errorMessage } from "@/lib/errors";
 import { verifyAdminAccess } from "@/lib/admin.functions";
+import { loginEmailFor } from "@/lib/customer-auth";
 
 export const Route = createFileRoute("/admin/login")({
   ssr: false,
@@ -65,9 +66,9 @@ function AdminLoginPage() {
 
   const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const normalizedEmail = email.trim().toLowerCase();
+    const normalizedEmail = loginEmailFor(email);
     if (!normalizedEmail || !password) {
-      toast.error("Enter your admin email and password.");
+      toast.error("Enter your admin mobile number (or email) and password.");
       return;
     }
 
@@ -114,17 +115,16 @@ function AdminLoginPage() {
 
         <form onSubmit={onSubmit} className="mt-7 space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="admin-email">Admin email</Label>
+            <Label htmlFor="admin-email">Mobile number or email</Label>
             <Input
               id="admin-email"
-              type="email"
+              type="text"
               autoComplete="username"
-              inputMode="email"
               required
               maxLength={255}
               value={email}
               onChange={(event) => setEmail(event.target.value)}
-              placeholder="admin@example.com"
+              placeholder="98765 43210"
             />
           </div>
           <div className="space-y-1.5">
