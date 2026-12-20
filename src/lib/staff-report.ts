@@ -10,6 +10,19 @@ export interface ReportBooking {
   customer_id: string;
 }
 
+export interface ReportTip {
+  staff_id: string;
+  amount_paise: number;
+  created_at: string;
+}
+
+export interface ReportReview {
+  staff_id: string;
+  rating: number;
+  rating_scale: string;
+  created_at: string;
+}
+
 export interface ReportStaff {
   id: string;
   name: string;
@@ -40,6 +53,10 @@ export interface StaffLine {
   noShow: number;
   upcoming: number;
   services: ServiceLine[];
+  tipsPaise: number;
+  /** Average rating out of 5, or null without reviews. */
+  rating: number | null;
+  reviews: number;
 }
 
 export interface DayLine {
@@ -59,6 +76,7 @@ export interface StaffReport {
     revenuePaise: number;
     cancelled: number;
     noShow: number;
+    tipsPaise: number;
   };
   topByServices: StaffLine | null;
   topByRevenue: StaffLine | null;
@@ -110,7 +128,14 @@ export function buildStaffReport(
   staff: ReportStaff[],
   range: DateRange,
   now: Date = new Date(),
+  extras: { tips?: ReportTip[]; reviews?: ReportReview[] } = {},
 ): StaffReport {
+  const inDay = (iso: string) => {
+    const d = istDay(iso);
+    return d >= range.from && d <= range.to;
+  };
+  const tips = (extras.tips ?? []).filter((t) => inDay(t.created_at));
+  const reviews = (extras.reviews ?? []).filter((r) => inDay(r.created_at));
   const inRange = bookings.filter((b) => {
     const d = istDay(b.start_at);
     return d >= range.from && d <= range.to;
@@ -120,6 +145,7 @@ export function buildStaffReport(
   const names = new Map(staff.map((s) => [s.id, s.name]));
   const ids = new Set<string>(staff.map((s) => s.id));
   for (const b of inRange) ids.add(b.staff_id);
+  for (const t of tips) ids.add(t.staff_id);
 
   const lines: StaffLine[] = [...ids].map((id) => {
     const mine = inRange.filter((b) => b.staff_id === id);
@@ -138,6 +164,15 @@ export function buildStaffReport(
           new Date(b.start_at).getTime() > now.getTime(),
       ).length,
       services: serviceLines(done),
+      tipsPaise: tips.filter((t) => t.staff_id === id).reduce((s, t) => s + t.amount_paise, 0),
+      ...(() => {
+        const mineR = reviews.filter((r) => r.staff_id === id);
+        const out5 = mineR.map((r) => (r.rating_scale === "ten" ? r.rating / 2 : r.rating));
+        return {
+          rating: out5.length ? Math.round((out5.reduce((a, b) => a + b, 0) / out5.length) * 10) / 10 : null,
+          reviews: mineR.length,
+        };
+      })(),
     };
   });
   lines.sort((a, b) => b.revenuePaise - a.revenuePaise || b.completed - a.completed);
@@ -170,6 +205,7 @@ export function buildStaffReport(
       revenuePaise: completed.reduce((s, b) => s + b.price_paise, 0),
       cancelled: inRange.filter((b) => b.status === "cancelled").length,
       noShow: inRange.filter((b) => b.status === "no_show").length,
+      tipsPaise: tips.reduce((s, t) => s + t.amount_paise, 0),
     },
     topByServices: pick("completed"),
     topByRevenue: pick("revenuePaise"),
@@ -191,6 +227,8 @@ export function staffReportCsv(report: StaffReport): string {
     "Cancelled",
     "No-shows",
     "Upcoming",
+    "Tips (INR)",
+    "Rating (of 5)",
   ];
   const rows = report.staff.map((l) => [
     l.name,
@@ -201,6 +239,8 @@ export function staffReportCsv(report: StaffReport): string {
     l.cancelled,
     l.noShow,
     l.upcoming,
+    (l.tipsPaise / 100).toFixed(2),
+    l.rating ?? "",
   ]);
   return [header, ...rows].map((r) => r.map(esc).join(",")).join("\n");
 }

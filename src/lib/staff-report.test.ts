@@ -63,6 +63,7 @@ describe("staff report", () => {
       revenuePaise: 110000,
       cancelled: 1,
       noShow: 1,
+      tipsPaise: 0,
     });
     expect(r.topByServices!.name).toBe("Ravi");
     expect(r.topByRevenue!.name).toBe("Kiran");
@@ -90,7 +91,7 @@ describe("staff report", () => {
       { from: "2026-12-10", to: "2026-12-10" },
     );
     const csv = staffReportCsv(r).split("\n");
-    expect(csv[1]).toBe('"Ravi ""R"", Jr",s1,1,1,123.45,0,0,0');
+    expect(csv[1]).toBe('"Ravi ""R"", Jr",s1,1,1,123.45,0,0,0,0.00,');
   });
 });
 
@@ -109,5 +110,32 @@ describe("rollupDays", () => {
       ["2026-11", 300],
       ["2026-12", 300],
     ]);
+  });
+});
+
+describe("tips and ratings", () => {
+  it("adds tips and averages ratings on a 5-point scale", () => {
+    const r = buildStaffReport(
+      [b("s1", "completed", "2026-12-10T05:00:00Z")],
+      staff,
+      { from: "2026-12-01", to: "2026-12-20" },
+      new Date("2026-12-20T00:00:00Z"),
+      {
+        tips: [
+          { staff_id: "s1", amount_paise: 5000, created_at: "2026-12-10T06:00:00Z" },
+          { staff_id: "s1", amount_paise: 9999, created_at: "2026-11-01T06:00:00Z" },
+        ],
+        reviews: [
+          { staff_id: "s1", rating: 4, rating_scale: "five", created_at: "2026-12-10T06:00:00Z" },
+          { staff_id: "s1", rating: 10, rating_scale: "ten", created_at: "2026-12-11T06:00:00Z" },
+        ],
+      },
+    );
+    const ravi = r.staff.find((l) => l.staffId === "s1")!;
+    expect(ravi.tipsPaise).toBe(5000);
+    expect(ravi.rating).toBe(4.5);
+    expect(ravi.reviews).toBe(2);
+    expect(r.totals.tipsPaise).toBe(5000);
+    expect(r.staff.find((l) => l.staffId === "s2")!.rating).toBeNull();
   });
 });

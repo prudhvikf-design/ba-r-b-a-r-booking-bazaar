@@ -16,6 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { BookingStatusBadge, DemoBadge } from "@/components/status-badge";
 import { EmptyState, ErrorState } from "@/components/states";
 import { CancelBookingDialog, RescheduleDialog } from "@/components/booking/booking-actions";
+import { ReviewAndTip } from "@/components/booking/review-tip";
 import { bookingQuery, salonBySlugQuery } from "@/lib/queries";
 import { formatDuration, formatINR, formatLongDate, formatTime } from "@/lib/format";
 import { useAuth } from "@/lib/auth";
@@ -184,6 +185,10 @@ function BookingDetail() {
           </div>
         )}
       </div>
+
+      {isMine && b.status === "completed" && user && (
+        <ReviewAndTip bookingId={b.id} customerId={user.id} />
+      )}
 
       {b.salons && (
         <Button asChild variant="link" className="mt-4 px-0">

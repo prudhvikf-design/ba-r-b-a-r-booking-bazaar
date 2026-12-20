@@ -1,4 +1,5 @@
 import { OffersList } from "@/components/offers-list";
+import { SalonReviews } from "@/components/salon-reviews";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Clock, MapPin, Phone, Star } from "lucide-react";
@@ -252,6 +253,8 @@ function SalonDetailPage() {
                 </div>
               )}
             </section>
+
+            <SalonReviews salonId={salon.id} />
           </div>
 
           <aside className="space-y-4 lg:sticky lg:top-20 lg:self-start">

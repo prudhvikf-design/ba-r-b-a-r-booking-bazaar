@@ -58,7 +58,7 @@ export function StaffReports({ salonId }: { salonId: string }) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("staff")
-        .select("id, name")
+        .select("id, name, staff_code")
         .eq("salon_id", salonId)
         .order("created_at");
       if (error) throw error;
@@ -81,12 +81,37 @@ export function StaffReports({ salonId }: { salonId: string }) {
     },
   });
 
+  const feedback = useQuery({
+    queryKey: ["owner", "report-feedback", salonId, startIso, endIso],
+    queryFn: async () => {
+      const [tips, reviews] = await Promise.all([
+        supabase
+          .from("tips")
+          .select("staff_id, amount_paise, created_at")
+          .eq("salon_id", salonId)
+          .gte("created_at", startIso)
+          .lt("created_at", endIso),
+        supabase
+          .from("reviews")
+          .select("staff_id, rating, rating_scale, created_at")
+          .eq("salon_id", salonId)
+          .gte("created_at", startIso)
+          .lt("created_at", endIso),
+      ]);
+      if (tips.error) throw tips.error;
+      if (reviews.error) throw reviews.error;
+      return { tips: tips.data ?? [], reviews: reviews.data ?? [] };
+    },
+  });
+
   const report = useMemo(
     () =>
-      bookings.data && staff.data ? buildStaffReport(bookings.data, staff.data, range) : null,
+      bookings.data && staff.data
+        ? buildStaffReport(bookings.data, staff.data, range, new Date(), feedback.data ?? {})
+        : null,
     // range is derived from these values
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [bookings.data, staff.data, range.from, range.to],
+    [bookings.data, staff.data, feedback.data, range.from, range.to],
   );
 
   const download = () => {
@@ -100,6 +125,7 @@ export function StaffReports({ salonId }: { salonId: string }) {
     URL.revokeObjectURL(url);
   };
 
+  const codes = new Map((staff.data ?? []).map((s) => [s.id, s.staff_code ?? ""]));
   const shown: StaffLine[] =
     report?.staff.filter((l) => staffFilter === "all" || l.staffId === staffFilter) ?? [];
 
@@ -188,6 +214,7 @@ export function StaffReports({ salonId }: { salonId: string }) {
               label="Cancelled / no-show"
               value={`${report.totals.cancelled} / ${report.totals.noShow}`}
             />
+            <Tile icon={Award} label="Tips" value={formatINR(report.totals.tipsPaise)} />
           </div>
 
           {(report.topByServices || report.topByRevenue) && (
@@ -222,6 +249,8 @@ export function StaffReports({ salonId }: { salonId: string }) {
                     <TableHead className="text-right">Cancelled</TableHead>
                     <TableHead className="text-right">No-show</TableHead>
                     <TableHead className="text-right">Upcoming</TableHead>
+                    <TableHead className="text-right">Tips</TableHead>
+                    <TableHead className="text-right">Rating</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -230,7 +259,7 @@ export function StaffReports({ salonId }: { salonId: string }) {
                       <TableCell>
                         <p className="font-medium">{l.name}</p>
                         <p className="text-xs text-muted-foreground">
-                          ID {l.staffId.slice(0, 8).toUpperCase()}
+                          ID {codes.get(l.staffId) || l.staffId.slice(0, 8).toUpperCase()}
                         </p>
                       </TableCell>
                       <TableCell className="text-right">{l.completed}</TableCell>
@@ -239,6 +268,10 @@ export function StaffReports({ salonId }: { salonId: string }) {
                       <TableCell className="text-right">{l.cancelled}</TableCell>
                       <TableCell className="text-right">{l.noShow}</TableCell>
                       <TableCell className="text-right">{l.upcoming}</TableCell>
+                      <TableCell className="text-right">{formatINR(l.tipsPaise)}</TableCell>
+                      <TableCell className="text-right">
+                        {l.rating != null ? `${l.rating} (${l.reviews})` : "—"}
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -312,8 +345,8 @@ export function StaffReports({ salonId }: { salonId: string }) {
             </div>
           </section>
           <p className="text-xs text-muted-foreground">
-            Revenue counts completed bookings at the booked price. Tips and discounts will be added
-            once payments go live.
+            Revenue counts completed bookings at the booked price. Tips are recorded by customers
+            after their visit; ratings are shown out of 5.
           </p>
         </>
       )}
