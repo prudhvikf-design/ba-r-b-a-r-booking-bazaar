@@ -24,4 +24,4 @@ export const CITIES = [
   "Jaipur",
   "Kochi",
 ];
-export const SERVICE_CATEGORIES = ["Hair", "Beard", "Colour", "Spa", "Skin"];
+export const SERVICE_CATEGORIES = ["Hair", "Beard", "Skin", "Facial", "Spa", "Colour", "Other"];
