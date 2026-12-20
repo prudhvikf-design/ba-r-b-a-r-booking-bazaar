@@ -17,6 +17,7 @@ import { BookingStatusBadge, DemoBadge } from "@/components/status-badge";
 import { EmptyState, ErrorState } from "@/components/states";
 import { CancelBookingDialog, RescheduleDialog } from "@/components/booking/booking-actions";
 import { ReviewAndTip } from "@/components/booking/review-tip";
+import { PayOnline } from "@/components/booking/pay-online";
 import { bookingQuery, salonBySlugQuery } from "@/lib/queries";
 import { formatDuration, formatINR, formatLongDate, formatTime } from "@/lib/format";
 import { useAuth } from "@/lib/auth";
@@ -211,6 +212,15 @@ function BookingDetail() {
             </Button>
           </div>
         )}
+
+      {isMine && b.payments?.status !== "paid" && ["pending", "confirmed", "completed"].includes(b.status) && (
+        <PayOnline
+          bookingId={b.id}
+          amountPaise={b.price_paise}
+          salonName={b.salons?.name ?? "Salon booking"}
+          phone={user?.user_metadata?.["phone"] as string | undefined}
+        />
+      )}
 
       {isMine && b.status === "completed" && user && (
         <ReviewAndTip bookingId={b.id} customerId={user.id} />
