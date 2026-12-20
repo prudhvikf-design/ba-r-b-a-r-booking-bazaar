@@ -58,6 +58,32 @@ export const salonSearchQuery = (s: SalonSearch) =>
     },
   });
 
+export type NearbySalon = SalonListItem & { distance_km: number };
+
+export const nearbySalonsQuery = (lat: number, lng: number, radiusKm: number) =>
+  queryOptions({
+    queryKey: ["salons", "nearby", lat.toFixed(3), lng.toFixed(3), radiusKm],
+    queryFn: async (): Promise<NearbySalon[]> => {
+      const { data: near, error } = await supabase.rpc("nearby_salons_within", {
+        _lat: lat,
+        _lng: lng,
+        _radius_km: radiusKm,
+      });
+      if (error) throw error;
+      const ids = (near ?? []).map((n) => n.salon_id);
+      if (!ids.length) return [];
+      const { data, error: err2 } = await supabase
+        .from("salons")
+        .select("*, services(price_paise, category, is_active)")
+        .in("id", ids);
+      if (err2) throw err2;
+      const dist = new Map((near ?? []).map((n) => [n.salon_id, Number(n.distance_km)]));
+      return ((data ?? []) as SalonListItem[])
+        .map((s) => ({ ...s, distance_km: dist.get(s.id) ?? 0 }))
+        .sort((a, b) => a.distance_km - b.distance_km);
+    },
+  });
+
 export const featuredSalonsQuery = () =>
   queryOptions({
     queryKey: ["salons", "featured"],

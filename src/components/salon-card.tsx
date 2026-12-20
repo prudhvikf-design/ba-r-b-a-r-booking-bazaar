@@ -7,7 +7,13 @@ import type { SalonListItem } from "@/lib/queries";
 
 const genderLabel = { unisex: "Unisex", men: "Men", women: "Women" } as const;
 
-export function SalonCard({ salon }: { salon: SalonListItem }) {
+export function SalonCard({
+  salon,
+  distanceKm,
+}: {
+  salon: SalonListItem;
+  distanceKm?: number | undefined;
+}) {
   const active = salon.services.filter((s) => s.is_active);
   const from = active.length ? Math.min(...active.map((s) => s.price_paise)) : null;
   return (
@@ -34,7 +40,12 @@ export function SalonCard({ salon }: { salon: SalonListItem }) {
       </div>
       <div className="p-4">
         <div className="flex items-start justify-between gap-3">
-          <h3 className="font-display text-lg font-semibold leading-tight">{salon.name}</h3>
+          <div className="flex min-w-0 items-center gap-2">
+            {salon.logo_url && (
+              <img src={salon.logo_url} alt="" className="size-8 shrink-0 rounded-md object-cover" />
+            )}
+            <h3 className="truncate font-display text-lg font-semibold leading-tight">{salon.name}</h3>
+          </div>
           {salon.rating != null && (
             <span className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-primary">
               <Star className="size-3.5 fill-current" aria-hidden="true" />
@@ -46,6 +57,9 @@ export function SalonCard({ salon }: { salon: SalonListItem }) {
         <p className="mt-1 flex items-center gap-1 text-sm text-muted-foreground">
           <MapPin className="size-3.5" aria-hidden="true" />
           {salon.area}, {salon.city}
+          {distanceKm != null && (
+            <span className="ml-auto font-medium text-foreground">{distanceKm} km</span>
+          )}
         </p>
         {from != null && (
           <p className="mt-3 text-sm">

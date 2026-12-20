@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import { OffersList } from "@/components/offers-list";
 import { SalonReviews } from "@/components/salon-reviews";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -41,6 +43,12 @@ export const Route = createFileRoute("/salons/$slug")({
 function SalonDetailPage() {
   const { slug } = Route.useParams();
   const { data: salon, isLoading, isError, error, refetch } = useQuery(salonBySlugQuery(slug));
+  // Anonymous visit count for the salon's leads report (no personal data).
+  useEffect(() => {
+    if (salon?.id && salon.status === "active") {
+      void supabase.rpc("track_salon_event", { _event: "view", _salon_id: salon.id, _city: salon.city });
+    }
+  }, [salon?.id, salon?.status, salon?.city]);
 
   if (isLoading) {
     return (
@@ -107,7 +115,16 @@ function SalonDetailPage() {
             {salon.gender}
           </Badge>
         </div>
-        <h1 className="mt-3 font-display text-4xl font-bold sm:text-5xl">{salon.name}</h1>
+        <div className="mt-3 flex items-center gap-3">
+          {salon.logo_url && (
+            <img
+              src={salon.logo_url}
+              alt={`${salon.name} logo`}
+              className="size-14 shrink-0 rounded-xl border border-border bg-card object-cover"
+            />
+          )}
+          <h1 className="font-display text-4xl font-bold sm:text-5xl">{salon.name}</h1>
+        </div>
         {salon.is_demo && <DemoNotice className="mt-3 max-w-2xl" />}
         {salon.tagline && <p className="mt-1 text-lg text-muted-foreground">{salon.tagline}</p>}
         <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
@@ -125,6 +142,16 @@ function SalonDetailPage() {
             {salon.city}
             {salon.pincode ? ` – ${salon.pincode}` : ""}
           </span>
+          {salon.latitude != null && salon.longitude != null && (
+            <a
+              href={`https://www.google.com/maps/search/?api=1&query=${salon.latitude},${salon.longitude}`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 text-primary hover:underline"
+            >
+              <MapPin className="size-4" aria-hidden="true" /> Open in Maps
+            </a>
+          )}
           {salon.phone && (
             <a
               href={`tel:${salon.phone.replace(/\s/g, "")}`}
@@ -141,6 +168,20 @@ function SalonDetailPage() {
               <p className="leading-relaxed text-muted-foreground">{salon.description}</p>
             )}
 
+            {salon.photo_urls.length > 0 && (
+              <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4">
+                {salon.photo_urls.map((url) => (
+                  <a key={url} href={url} target="_blank" rel="noreferrer" className="shrink-0 snap-start">
+                    <img
+                      src={url}
+                      alt={`${salon.name} photo`}
+                      className="h-40 w-60 rounded-xl object-cover"
+                      loading="lazy"
+                    />
+                  </a>
+                ))}
+              </div>
+            )}
             <OffersList salonId={salon.id} title="Offers at this salon" />
             <section aria-labelledby="menu">
               <h2 id="menu" className="font-display text-2xl font-bold">

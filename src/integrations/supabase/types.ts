@@ -687,6 +687,7 @@ export type Database = {
           name: string
           owner_id: string | null
           phone: string | null
+          photo_urls: string[]
           pincode: string | null
           rating: number | null
           review_count: number
@@ -715,6 +716,7 @@ export type Database = {
           name: string
           owner_id?: string | null
           phone?: string | null
+          photo_urls?: string[]
           pincode?: string | null
           rating?: number | null
           review_count?: number
@@ -742,6 +744,7 @@ export type Database = {
           name?: string
           owner_id?: string | null
           phone?: string | null
+          photo_urls?: string[]
           pincode?: string | null
           rating?: number | null
           review_count?: number

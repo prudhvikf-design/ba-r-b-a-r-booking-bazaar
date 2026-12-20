@@ -13,6 +13,7 @@ export type SalonStatus = Database["public"]["Enums"]["salon_status"];
 export type SalonGender = Database["public"]["Enums"]["salon_gender"];
 
 export const CITIES = [
+  "Tirupati",
   "Bengaluru",
   "Mumbai",
   "New Delhi",

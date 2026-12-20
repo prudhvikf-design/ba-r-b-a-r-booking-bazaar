@@ -1,7 +1,9 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Search, SlidersHorizontal, X } from "lucide-react";
+import { LocateFixed, Search, SlidersHorizontal, X } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -13,7 +15,7 @@ import {
 } from "@/components/ui/select";
 import { SalonCard } from "@/components/salon-card";
 import { CardGridSkeleton, EmptyState, ErrorState } from "@/components/states";
-import { citiesQuery, salonSearchQuery, type SalonSearch } from "@/lib/queries";
+import { citiesQuery, nearbySalonsQuery, salonSearchQuery, type SalonSearch } from "@/lib/queries";
 import { SERVICE_CATEGORIES, type SalonGender } from "@/lib/types";
 
 const GENDERS: SalonGender[] = ["men", "women", "unisex"];
@@ -57,8 +59,45 @@ function SalonsPage() {
   const navigate = useNavigate({ from: "/salons/" });
   const [q, setQ] = useState(search.q ?? "");
   const [showFilters, setShowFilters] = useState(false);
-  const results = useQuery(salonSearchQuery(search));
+  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [radius, setRadius] = useState(10);
+  const [locating, setLocating] = useState(false);
+  const searchResults = useQuery({ ...salonSearchQuery(search), enabled: !coords });
+  const nearby = useQuery({
+    ...nearbySalonsQuery(coords?.lat ?? 0, coords?.lng ?? 0, radius),
+    enabled: !!coords,
+  });
+  const results = coords ? nearby : searchResults;
   const cities = useQuery(citiesQuery());
+
+  // Anonymous search analytics for salon owners and admins (no personal data).
+  useEffect(() => {
+    if (!search.q && !search.category && !search.city) return;
+    void supabase.rpc("track_salon_event", {
+      _event: "search",
+      ...(search.category ? { _service_category: search.category } : {}),
+      ...(search.city ? { _city: search.city } : {}),
+    });
+  }, [search.q, search.category, search.city]);
+
+  const findNearMe = () => {
+    if (!navigator.geolocation) {
+      toast.error("Location isn't available on this device");
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        setLocating(false);
+      },
+      () => {
+        setLocating(false);
+        toast.error("Allow location access to see salons near you.");
+      },
+      { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 },
+    );
+  };
 
   useEffect(() => setQ(search.q ?? ""), [search.q]);
 
@@ -155,6 +194,34 @@ function SalonsPage() {
         </div>
       </div>
 
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        {coords ? (
+          <>
+            <span className="text-sm font-medium">Salons within</span>
+            <Select value={String(radius)} onValueChange={(v) => setRadius(Number(v))}>
+              <SelectTrigger className="w-28" aria-label="Distance">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {[2, 5, 10, 25, 50].map((km) => (
+                  <SelectItem key={km} value={String(km)}>
+                    {km} km
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <span className="text-sm text-muted-foreground">of you, nearest first</span>
+            <Button variant="ghost" size="sm" onClick={() => setCoords(null)}>
+              <X /> Stop using location
+            </Button>
+          </>
+        ) : (
+          <Button variant="outline" size="sm" onClick={findNearMe} disabled={locating}>
+            <LocateFixed /> {locating ? "Finding you…" : "Near me"}
+          </Button>
+        )}
+      </div>
+
       {hasFilters && (
         <Button
           variant="ghost"
@@ -190,7 +257,11 @@ function SalonsPage() {
             </p>
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {results.data.map((s) => (
-                <SalonCard key={s.id} salon={s} />
+                <SalonCard
+                  key={s.id}
+                  salon={s}
+                  distanceKm={"distance_km" in s ? (s.distance_km as number) : undefined}
+                />
               ))}
             </div>
           </>

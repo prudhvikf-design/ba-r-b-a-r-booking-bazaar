@@ -17,6 +17,7 @@ import { salonSchema } from "@/components/owner/register-salon";
 import { COVER_PRESETS } from "@/lib/salon-images";
 import { CITIES, type Salon, type SalonGender } from "@/lib/types";
 import { errorMessage } from "@/lib/errors";
+import { uploadMedia } from "@/lib/upload";
 
 export function SalonProfileForm({ salon }: { salon: Salon }) {
   const qc = useQueryClient();
@@ -32,7 +33,54 @@ export function SalonProfileForm({ salon }: { salon: Salon }) {
     description: salon.description ?? "",
     amenities: salon.amenities.join(", "),
     cover_image: salon.cover_image ?? "demo:3",
+    state: salon.state ?? "",
+    latitude: salon.latitude != null ? String(salon.latitude) : "",
+    longitude: salon.longitude != null ? String(salon.longitude) : "",
   });
+  const [logo, setLogo] = useState<string | null>(salon.logo_url);
+  const [photos, setPhotos] = useState<string[]>(salon.photo_urls);
+  const [uploading, setUploading] = useState(false);
+  useEffect(() => {
+    setLogo(salon.logo_url);
+    setPhotos(salon.photo_urls);
+  }, [salon.id, salon.updated_at]); // eslint-disable-line react-hooks/exhaustive-deps
+  const upload = async (files: FileList | null, target: "logo" | "cover" | "photos") => {
+    if (!files?.length) return;
+    setUploading(true);
+    try {
+      if (target === "photos") {
+        const urls: string[] = [];
+        for (const f of Array.from(files).slice(0, 20 - photos.length)) {
+          urls.push(await uploadMedia("salon-media", salon.id, f));
+        }
+        setPhotos((p) => [...p, ...urls].slice(0, 20));
+      } else {
+        const url = await uploadMedia("salon-media", salon.id, files[0]!);
+        if (target === "logo") setLogo(url);
+        else setForm((f) => ({ ...f, cover_image: url }));
+      }
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setUploading(false);
+    }
+  };
+  const useMyLocation = () => {
+    if (!navigator.geolocation) {
+      toast.error("Location isn't available on this device");
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) =>
+        setForm((f) => ({
+          ...f,
+          latitude: pos.coords.latitude.toFixed(6),
+          longitude: pos.coords.longitude.toFixed(6),
+        })),
+      () => toast.error("Couldn't get your location. Allow location access and try again."),
+      { enableHighAccuracy: true, timeout: 15000 },
+    );
+  };
   const [form, setForm] = useState(init);
   const [errors, setErrors] = useState<Record<string, string>>({});
   useEffect(() => setForm(init()), [salon.id, salon.updated_at]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -48,6 +96,13 @@ export function SalonProfileForm({ salon }: { salon: Salon }) {
       }
       if (form.tagline.length > 160) throw new Error("Tagline must be under 160 characters");
       setErrors({});
+      const lat = form.latitude.trim() === "" ? null : Number(form.latitude);
+      const lng = form.longitude.trim() === "" ? null : Number(form.longitude);
+      if ((lat === null) !== (lng === null)) throw new Error("Enter both latitude and longitude");
+      if (lat !== null && (!Number.isFinite(lat) || lat < -90 || lat > 90))
+        throw new Error("Latitude must be between -90 and 90");
+      if (lng !== null && (!Number.isFinite(lng) || lng < -180 || lng > 180))
+        throw new Error("Longitude must be between -180 and 180");
       const amenities = form.amenities
         .split(",")
         .map((a) => a.trim())
@@ -68,6 +123,11 @@ export function SalonProfileForm({ salon }: { salon: Salon }) {
           description: p.data.description || null,
           amenities,
           cover_image: form.cover_image,
+          state: form.state.trim() || null,
+          latitude: lat,
+          longitude: lng,
+          logo_url: logo,
+          photo_urls: photos,
         })
         .eq("id", salon.id);
       if (error) throw error;
@@ -134,6 +194,17 @@ export function SalonProfileForm({ salon }: { salon: Salon }) {
         </datalist>
       </div>
       <div className="space-y-1.5">
+        <Label htmlFor="sp-state">State</Label>
+        <Input
+          id="sp-state"
+          autoComplete="address-level1"
+          maxLength={60}
+          value={form.state}
+          onChange={set("state")}
+          placeholder="Andhra Pradesh"
+        />
+      </div>
+      <div className="space-y-1.5">
         <Label htmlFor="sp-area">Area</Label>
         <Input id="sp-area" value={form.area} onChange={set("area")} />
         {err("area")}
@@ -184,6 +255,74 @@ export function SalonProfileForm({ salon }: { salon: Salon }) {
           placeholder="AC, UPI, Parking"
         />
       </div>
+      <fieldset className="space-y-2 sm:col-span-2">
+        <legend className="text-sm font-medium">Map location (for "Near me" search)</legend>
+        <div className="grid grid-cols-2 gap-3">
+          <Input
+            aria-label="Latitude"
+            inputMode="decimal"
+            value={form.latitude}
+            onChange={set("latitude")}
+            placeholder="Latitude e.g. 13.628756"
+          />
+          <Input
+            aria-label="Longitude"
+            inputMode="decimal"
+            value={form.longitude}
+            onChange={set("longitude")}
+            placeholder="Longitude e.g. 79.419179"
+          />
+        </div>
+        <Button type="button" variant="outline" size="sm" onClick={useMyLocation}>
+          Use my current location (stand inside your salon)
+        </Button>
+      </fieldset>
+      <div className="space-y-1.5 sm:col-span-2">
+        <Label htmlFor="sp-logo">Salon logo</Label>
+        <div className="flex items-center gap-3">
+          {logo && <img src={logo} alt="" className="size-14 rounded-lg border object-cover" />}
+          <Input
+            id="sp-logo"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={(e) => void upload(e.target.files, "logo")}
+          />
+          {logo && (
+            <Button type="button" variant="ghost" size="sm" onClick={() => setLogo(null)}>
+              Remove
+            </Button>
+          )}
+        </div>
+      </div>
+      <div className="space-y-1.5 sm:col-span-2">
+        <Label htmlFor="sp-photos">Salon photos ({photos.length}/20)</Label>
+        {photos.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {photos.map((url) => (
+              <button
+                key={url}
+                type="button"
+                className="relative"
+                aria-label="Remove photo"
+                onClick={() => setPhotos((p) => p.filter((u) => u !== url))}
+              >
+                <img src={url} alt="" className="size-20 rounded-lg object-cover" />
+                <span className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full bg-destructive text-xs text-destructive-foreground">
+                  ×
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+        <Input
+          id="sp-photos"
+          type="file"
+          multiple
+          accept="image/jpeg,image/png,image/webp"
+          disabled={photos.length >= 20}
+          onChange={(e) => void upload(e.target.files, "photos")}
+        />
+      </div>
       <div className="space-y-1.5 sm:col-span-2">
         <Label htmlFor="sp-desc">About</Label>
         <Textarea
@@ -218,13 +357,22 @@ export function SalonProfileForm({ salon }: { salon: Salon }) {
             </button>
           ))}
         </div>
-        <p className="mt-2 text-xs text-muted-foreground">
-          Uploading your own photos is coming soon.
-        </p>
+        <div className="mt-3 flex items-center gap-3">
+          {/^https:/.test(form.cover_image) && (
+            <img src={form.cover_image} alt="" className="h-14 w-20 rounded-lg object-cover ring-2 ring-primary" />
+          )}
+          <Input
+            aria-label="Upload your own cover photo"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={(e) => void upload(e.target.files, "cover")}
+          />
+        </div>
+        <p className="mt-1 text-xs text-muted-foreground">Pick a preset or upload your own cover.</p>
       </fieldset>
       <div className="sm:col-span-2">
-        <Button type="submit" variant="hero" disabled={m.isPending}>
-          {m.isPending ? "Saving…" : "Save profile"}
+        <Button type="submit" variant="hero" disabled={m.isPending || uploading}>
+          {uploading ? "Uploading…" : m.isPending ? "Saving…" : "Save profile"}
         </Button>
       </div>
     </form>
