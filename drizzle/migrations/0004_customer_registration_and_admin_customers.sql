@@ -41,7 +41,7 @@ begin
   insert into public.customer_details (user_id, email, terms_accepted_at)
   values (
     new.id,
-    nullif(lower(left(coalesce(nullif(new.email, ''), new.raw_user_meta_data->>'email', '')), 255), ''),
+    nullif(lower(left(coalesce(nullif(new.email, ''), new.raw_user_meta_data->>'email', ''), 255)), ''),
     case when new.raw_user_meta_data->>'terms_accepted' = 'true' then now() else null end
   )
   on conflict (user_id) do nothing;
