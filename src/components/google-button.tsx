@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { lovable } from "@/integrations/lovable/index";
+import { supabase } from "@/integrations/supabase/client";
 import { errorMessage } from "@/lib/errors";
 
 export function GoogleButton({
@@ -14,14 +14,15 @@ export function GoogleButton({
   const handle = async () => {
     setBusy(true);
     try {
-      const result = await lovable.auth.signInWithOAuth("google", {
-        redirect_uri: window.location.origin,
+      // Supabase redirects to Google and back; the session is picked up on return.
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: window.location.origin },
       });
-      if (result.error) {
-        toast.error(errorMessage(result.error));
+      if (error) {
+        toast.error(errorMessage(error));
         return;
       }
-      if (result.redirected) return;
       onSignedIn?.();
     } finally {
       setBusy(false);
