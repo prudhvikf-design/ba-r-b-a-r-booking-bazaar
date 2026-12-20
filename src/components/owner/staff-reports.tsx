@@ -26,7 +26,9 @@ import {
   buildStaffReport,
   rangeForPeriod,
   rangeToUtcBounds,
+  rollupDays,
   staffReportCsv,
+  type Granularity,
   type DateRange,
   type ReportBooking,
   type ReportPeriod,
@@ -37,6 +39,7 @@ const PERIODS: { value: ReportPeriod; label: string }[] = [
   { value: "today", label: "Today" },
   { value: "7d", label: "Last 7 days" },
   { value: "30d", label: "Last 30 days" },
+  { value: "90d", label: "Last 90 days" },
   { value: "custom", label: "Custom dates" },
 ];
 
@@ -46,6 +49,7 @@ export function StaffReports({ salonId }: { salonId: string }) {
   const [period, setPeriod] = useState<ReportPeriod>("30d");
   const [custom, setCustom] = useState<DateRange>({ from: today, to: today });
   const [staffFilter, setStaffFilter] = useState<string>("all");
+  const [granularity, setGranularity] = useState<Granularity>("day");
   const range = rangeForPeriod(period, custom, today);
   const { startIso, endIso } = rangeToUtcBounds(range);
 
@@ -284,11 +288,23 @@ export function StaffReports({ salonId }: { salonId: string }) {
               />
             </div>
             <div>
-              <h3 className="mb-2 font-display text-lg font-semibold">Daily income</h3>
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <h3 className="font-display text-lg font-semibold">Income</h3>
+                <Select value={granularity} onValueChange={(v) => setGranularity(v as Granularity)}>
+                  <SelectTrigger className="w-32" aria-label="Group income by">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="day">Daily</SelectItem>
+                    <SelectItem value="week">Weekly</SelectItem>
+                    <SelectItem value="month">Monthly</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
               <LineTable
-                rows={[...report.days].reverse().map((d) => ({
+                rows={[...rollupDays(report.days, granularity)].reverse().map((d) => ({
                   key: d.date,
-                  label: d.date,
+                  label: granularity === "week" ? `Week of ${d.date}` : d.date,
                   count: d.completed,
                   revenuePaise: d.revenuePaise,
                 }))}

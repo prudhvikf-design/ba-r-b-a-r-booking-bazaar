@@ -15,7 +15,7 @@ export interface ReportStaff {
   name: string;
 }
 
-export type ReportPeriod = "today" | "7d" | "30d" | "custom";
+export type ReportPeriod = "today" | "7d" | "30d" | "90d" | "custom";
 
 export interface DateRange {
   /** Inclusive, YYYY-MM-DD in India time. */
@@ -73,6 +73,7 @@ export function rangeForPeriod(
   if (period === "today") return { from: today, to: today };
   if (period === "7d") return { from: addDaysToDateString(today, -6), to: today };
   if (period === "30d") return { from: addDaysToDateString(today, -29), to: today };
+  if (period === "90d") return { from: addDaysToDateString(today, -89), to: today };
   if (custom && custom.from && custom.to) {
     return custom.from <= custom.to ? custom : { from: custom.to, to: custom.from };
   }
@@ -202,4 +203,25 @@ export function staffReportCsv(report: StaffReport): string {
     l.upcoming,
   ]);
   return [header, ...rows].map((r) => r.map(esc).join(",")).join("\n");
+}
+
+export type Granularity = "day" | "week" | "month";
+
+/** Group daily lines into weeks (starting Monday) or calendar months. */
+export function rollupDays(days: DayLine[], by: Granularity): DayLine[] {
+  if (by === "day") return days;
+  const map = new Map<string, DayLine>();
+  for (const d of days) {
+    let key = d.date.slice(0, 7);
+    if (by === "week") {
+      const [y = 1970, m = 1, day = 1] = d.date.split("-").map(Number);
+      const wd = new Date(Date.UTC(y, m - 1, day)).getUTCDay();
+      key = addDaysToDateString(d.date, -((wd + 6) % 7));
+    }
+    const line = map.get(key) ?? { date: key, completed: 0, revenuePaise: 0 };
+    line.completed += d.completed;
+    line.revenuePaise += d.revenuePaise;
+    map.set(key, line);
+  }
+  return [...map.values()];
 }

@@ -137,6 +137,9 @@ export function StaffManager({ salonId }: { salonId: string }) {
                   {s.title ?? "Stylist"}
                   {s.years_experience != null ? ` · ${s.years_experience} yrs` : ""}
                 </p>
+                <p className="text-xs text-muted-foreground">
+                  Employee ID {s.id.slice(0, 8).toUpperCase()}
+                </p>
                 <div className="mt-2 flex items-center gap-1">
                   <Switch
                     checked={s.is_active}

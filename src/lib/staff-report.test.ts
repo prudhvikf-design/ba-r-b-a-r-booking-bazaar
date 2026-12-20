@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildStaffReport,
+  rollupDays,
   rangeForPeriod,
   rangeToUtcBounds,
   staffReportCsv,
@@ -90,5 +91,23 @@ describe("staff report", () => {
     );
     const csv = staffReportCsv(r).split("\n");
     expect(csv[1]).toBe('"Ravi ""R"", Jr",s1,1,1,123.45,0,0,0');
+  });
+});
+
+describe("rollupDays", () => {
+  it("groups by Monday-start week and by month", () => {
+    const days = [
+      { date: "2026-11-29", completed: 1, revenuePaise: 100 }, // Sunday
+      { date: "2026-11-30", completed: 2, revenuePaise: 200 }, // Monday
+      { date: "2026-12-01", completed: 3, revenuePaise: 300 },
+    ];
+    expect(rollupDays(days, "week").map((d) => [d.date, d.completed])).toEqual([
+      ["2026-11-23", 1],
+      ["2026-11-30", 5],
+    ]);
+    expect(rollupDays(days, "month").map((d) => [d.date, d.revenuePaise])).toEqual([
+      ["2026-11", 300],
+      ["2026-12", 300],
+    ]);
   });
 });
