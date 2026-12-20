@@ -1,6 +1,6 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowRight,
   CalendarCheck,
@@ -17,7 +17,7 @@ import { Input } from "@/components/ui/input";
 import { SalonCard } from "@/components/salon-card";
 import { IndiaLocationSearch } from "@/components/india-location-search";
 import { CardGridSkeleton, EmptyState, ErrorState } from "@/components/states";
-import { featuredSalonsQuery } from "@/lib/queries";
+import { featuredSalonsQuery, salonSearchQuery } from "@/lib/queries";
 import { useAuth } from "@/lib/auth";
 import heroImg from "@/assets/hero-barber.jpg";
 
@@ -56,6 +56,11 @@ function Landing() {
   const [location, setLocation] = useState<string>("");
   const [q, setQ] = useState("");
   const featured = useQuery(featuredSalonsQuery());
+  const qc = useQueryClient();
+  // Load the salon list in the background so "Find a salon" opens instantly.
+  useEffect(() => {
+    void qc.prefetchQuery(salonSearchQuery({}));
+  }, [qc]);
 
   const onSearch = (e: FormEvent) => {
     e.preventDefault();
