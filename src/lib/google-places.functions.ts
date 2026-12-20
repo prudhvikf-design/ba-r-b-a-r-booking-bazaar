@@ -19,9 +19,64 @@ export interface GoogleSalon {
   mapsUrl: string;
 }
 
+/** Google when a key is set, otherwise free OpenStreetMap data (no key needed). */
 export const googlePlacesEnabled = createServerFn({ method: "GET" }).handler(async () => ({
-  enabled: !!process.env["GOOGLE_MAPS_API_KEY"],
+  enabled: true,
+  source: (process.env["GOOGLE_MAPS_API_KEY"] ? "google" : "osm") as "google" | "osm",
 }));
+
+type OsmEl = {
+  type: string;
+  id: number;
+  lat?: number;
+  lon?: number;
+  center?: { lat: number; lon: number };
+  tags?: Record<string, string>;
+};
+
+async function osmNearby(lat: number, lng: number, radiusKm: number): Promise<GoogleSalon[]> {
+  const r = Math.round(radiusKm * 1000);
+  const sel = `["shop"~"^(hairdresser|barber|beauty)$"]["name"](around:${r},${lat},${lng})`;
+  const query = `[out:json][timeout:20];(node${sel};way${sel};);out center tags 60;`;
+  const res = await fetch("https://overpass-api.de/api/interpreter", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded",
+      "User-Agent": "BaRbaR/1.0 (ba-r-b-a-r-booking-bazaar.vercel.app)",
+    },
+    body: `data=${encodeURIComponent(query)}`,
+  });
+  if (!res.ok) throw new Error("Couldn't load nearby salons right now");
+  const json = (await res.json()) as { elements?: OsmEl[] };
+  const dist = (a: number, b: number) => (a - lat) ** 2 + ((b - lng) * Math.cos((lat * Math.PI) / 180)) ** 2;
+  return (json.elements ?? [])
+    .map((e) => {
+      const t = e.tags ?? {};
+      const la = e.lat ?? e.center?.lat ?? lat;
+      const lo = e.lon ?? e.center?.lon ?? lng;
+      const area = t["addr:suburb"] ?? t["addr:neighbourhood"] ?? "";
+      const city = t["addr:city"] ?? "";
+      const street = [t["addr:housenumber"], t["addr:street"]].filter(Boolean).join(" ");
+      return {
+        d: dist(la, lo),
+        g: {
+          placeId: `osm-${e.type}-${e.id}`,
+          name: t["name"] ?? "Salon",
+          address: [street, area, city].filter(Boolean).join(", "),
+          area,
+          city,
+          rating: null,
+          ratings: 0,
+          phone: t["phone"] ?? t["contact:phone"] ?? t["contact:mobile"] ?? null,
+          openNow: null,
+          mapsUrl: `https://www.google.com/maps/dir/?api=1&destination=${la},${lo}`,
+        } satisfies GoogleSalon,
+      };
+    })
+    .sort((a, b) => a.d - b.d)
+    .slice(0, 20)
+    .map((x) => x.g);
+}
 
 const input = z.object({
   lat: z.number().min(-90).max(90),
@@ -46,7 +101,7 @@ export const googleNearbySalons = createServerFn({ method: "POST" })
   .inputValidator((data: z.input<typeof input>) => input.parse(data))
   .handler(async ({ data }): Promise<GoogleSalon[]> => {
     const key = process.env["GOOGLE_MAPS_API_KEY"];
-    if (!key) return [];
+    if (!key) return osmNearby(data.lat, data.lng, data.radiusKm);
     const res = await fetch("https://places.googleapis.com/v1/places:searchNearby", {
       method: "POST",
       headers: {

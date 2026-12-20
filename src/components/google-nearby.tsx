@@ -63,7 +63,18 @@ export function GoogleNearby({
   }
   const hide = new Set(hideNames.map((n) => n.trim().toLowerCase()));
   const rows = (q.data ?? []).filter((g) => !hide.has(g.name.trim().toLowerCase()));
-  if (!rows.length) return null;
+  if (!rows.length) {
+    return (
+      <a
+        className="mt-8 block text-sm text-primary underline"
+        href={`https://www.google.com/maps/search/salons+and+barbers/@${lat},${lng},14z`}
+        target="_blank"
+        rel="noreferrer"
+      >
+        See more salons near you on Google Maps
+      </a>
+    );
+  }
 
   return (
     <section className="mt-10" aria-labelledby="google-nearby">
@@ -135,7 +146,15 @@ export function GoogleNearby({
           );
         })}
       </ul>
-      <p className="mt-3 text-right text-xs text-muted-foreground">Powered by Google</p>
+      <p className="mt-3 text-right text-xs text-muted-foreground">
+        {enabled.data?.source === "google" ? (
+          "Powered by Google"
+        ) : (
+          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
+            © OpenStreetMap contributors
+          </a>
+        )}
+      </p>
       {isAdmin && (
         <AddSalonDialog
           open={!!adding}
