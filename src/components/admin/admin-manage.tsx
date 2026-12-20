@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -110,9 +110,14 @@ type OwnerOption = { id: string; label: string };
 export function AddSalonDialog({
   open,
   onOpenChange,
+  prefill,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
+  /** Details typed in from a salon the admin has spoken to (e.g. from a Google result). */
+  prefill?:
+    | { name: string; city: string; area: string; addressLine: string; phone: string }
+    | undefined;
 }) {
   const qc = useQueryClient();
   const empty = {
@@ -125,6 +130,13 @@ export function AddSalonDialog({
     activate: false,
   };
   const [form, setForm] = useState(empty);
+  const [agreed, setAgreed] = useState(false);
+  useEffect(() => {
+    if (open && prefill) {
+      setForm({ ...empty, ...prefill });
+      setAgreed(false);
+    }
+  }, [open, prefill?.name]); // eslint-disable-line react-hooks/exhaustive-deps
   const owners = useQuery({
     queryKey: ["admin", "customers"],
     enabled: open,
@@ -166,6 +178,10 @@ export function AddSalonDialog({
     setForm({ ...form, [k]: e.target.value });
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    if (prefill && !agreed) {
+      toast.error("Confirm the owner agreed to be listed on BaRbaR");
+      return;
+    }
     m.mutate();
   };
   return (
@@ -178,6 +194,18 @@ export function AddSalonDialog({
           </DialogDescription>
         </DialogHeader>
         <form id="add-salon" onSubmit={submit} className="space-y-3">
+          {prefill && (
+            <label className="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm">
+              <input
+                type="checkbox"
+                className="mt-0.5 size-4 accent-primary"
+                checked={agreed}
+                onChange={(e) => setAgreed(e.target.checked)}
+              />
+              I spoke to the owner and they agreed to list this salon on BaRbaR. Check the details
+              below with them; nothing from Google is saved automatically.
+            </label>
+          )}
           <LabeledInput
             id="as-name"
             label="Salon name *"

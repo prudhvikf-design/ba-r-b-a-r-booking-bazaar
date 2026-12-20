@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/select";
 import { SalonCard } from "@/components/salon-card";
 import { TopMasters } from "@/components/top-masters";
+import { GoogleNearby } from "@/components/google-nearby";
 import { CardGridSkeleton, EmptyState, ErrorState } from "@/components/states";
 import { citiesQuery, nearbySalonsQuery, salonSearchQuery, type SalonSearch } from "@/lib/queries";
 import { SERVICE_CATEGORIES, type SalonGender } from "@/lib/types";
@@ -274,6 +275,14 @@ function SalonsPage() {
           </>
         )}
       </div>
+      )}
+      {coords && search.sort !== "masters" && (
+        <GoogleNearby
+          lat={coords.lat}
+          lng={coords.lng}
+          radiusKm={radius}
+          hideNames={(results.data ?? []).map((x) => x.name)}
+        />
       )}
     </div>
   );
