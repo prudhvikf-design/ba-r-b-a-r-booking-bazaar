@@ -10,6 +10,7 @@ import {
   Plus,
   Scissors,
   Store,
+  Tag,
   Users,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -29,6 +30,7 @@ import { SalonProfileForm } from "@/components/owner/salon-profile-form";
 import { ServicesManager } from "@/components/owner/services-manager";
 import { StaffManager } from "@/components/owner/staff-manager";
 import { StaffReports } from "@/components/owner/staff-reports";
+import { OffersManager } from "@/components/owner/offers-manager";
 import { HoursEditor } from "@/components/owner/hours-editor";
 import { ManageBookings, type ManagedBooking } from "@/components/booking/manage-bookings";
 import { useAuth } from "@/lib/auth";
@@ -190,6 +192,9 @@ function OwnerPage() {
           <TabsTrigger value="services">
             <Scissors className="size-4" /> Services
           </TabsTrigger>
+          <TabsTrigger value="offers">
+            <Tag className="size-4" /> Offers
+          </TabsTrigger>
           <TabsTrigger value="staff">
             <Users className="size-4" /> Team
           </TabsTrigger>
@@ -208,6 +213,9 @@ function OwnerPage() {
         </TabsContent>
         <TabsContent value="services">
           <ServicesManager salonId={salon.id} />
+        </TabsContent>
+        <TabsContent value="offers">
+          <OffersManager salonId={salon.id} />
         </TabsContent>
         <TabsContent value="staff">
           <StaffManager salonId={salon.id} />

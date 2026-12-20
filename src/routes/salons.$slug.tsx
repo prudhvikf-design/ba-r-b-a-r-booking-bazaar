@@ -1,3 +1,4 @@
+import { OffersList } from "@/components/offers-list";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Clock, MapPin, Phone, Star } from "lucide-react";
@@ -139,6 +140,7 @@ function SalonDetailPage() {
               <p className="leading-relaxed text-muted-foreground">{salon.description}</p>
             )}
 
+            <OffersList salonId={salon.id} title="Offers at this salon" />
             <section aria-labelledby="menu">
               <h2 id="menu" className="font-display text-2xl font-bold">
                 Service menu

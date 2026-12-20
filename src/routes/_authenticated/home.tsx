@@ -5,6 +5,7 @@ import { CalendarDays, Search, Store, Shield } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SalonCard } from "@/components/salon-card";
+import { OffersList } from "@/components/offers-list";
 import { BookingRow } from "@/components/booking/booking-row";
 import { CardGridSkeleton, EmptyState, ErrorState, ListSkeleton } from "@/components/states";
 import { useAuth } from "@/lib/auth";
@@ -109,35 +110,11 @@ function HomePage() {
         </div>
       )}
 
-      <section className="mt-10" aria-labelledby="upcoming">
-        <div className="mb-4 flex items-center justify-between">
-          <h2 id="upcoming" className="font-display text-2xl font-bold">
-            Upcoming appointments
-          </h2>
-          <Link to="/bookings" className="text-sm text-primary hover:underline">
-            See all
-          </Link>
-        </div>
-        {bookings.isLoading ? (
-          <ListSkeleton rows={2} />
-        ) : bookings.isError ? (
-          <ErrorState error={bookings.error} onRetry={() => bookings.refetch()} />
-        ) : upcoming.length === 0 ? (
-          <EmptyState
-            icon={<CalendarDays className="size-5" />}
-            title="Nothing booked yet"
-            description="Pick a salon below and reserve your slot in under a minute."
-          />
-        ) : (
-          <ul className="space-y-3">
-            {upcoming.map((b) => (
-              <BookingRow key={b.id} b={b} />
-            ))}
-          </ul>
-        )}
-      </section>
+      <div className="mt-10">
+        <OffersList />
+      </div>
 
-      <section className="mt-12" aria-labelledby="nearby">
+      <section className="mt-10" aria-labelledby="nearby">
         <div className="mb-4 flex items-center justify-between">
           <h2 id="nearby" className="font-display text-2xl font-bold">
             {city ? `Salons in ${city}` : "Top-rated salons"}
@@ -170,6 +147,34 @@ function HomePage() {
           </div>
         )}
       </section>
+      <section className="mt-12" aria-labelledby="upcoming">
+        <div className="mb-4 flex items-center justify-between">
+          <h2 id="upcoming" className="font-display text-2xl font-bold">
+            Upcoming appointments
+          </h2>
+          <Link to="/bookings" className="text-sm text-primary hover:underline">
+            See all
+          </Link>
+        </div>
+        {bookings.isLoading ? (
+          <ListSkeleton rows={2} />
+        ) : bookings.isError ? (
+          <ErrorState error={bookings.error} onRetry={() => bookings.refetch()} />
+        ) : upcoming.length === 0 ? (
+          <EmptyState
+            icon={<CalendarDays className="size-5" />}
+            title="Nothing booked yet"
+            description="Pick a salon below and reserve your slot in under a minute."
+          />
+        ) : (
+          <ul className="space-y-3">
+            {upcoming.map((b) => (
+              <BookingRow key={b.id} b={b} />
+            ))}
+          </ul>
+        )}
+      </section>
+
     </div>
   );
 }
