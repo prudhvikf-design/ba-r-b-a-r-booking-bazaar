@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Check, CheckCheck, Phone, UserX, X } from "lucide-react";
+import { Check, CheckCheck, IndianRupee, Phone, UserX, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -39,6 +39,7 @@ export interface ManagedBooking {
   booking_code?: string | null;
   payment_method?: string | null;
   finish_by?: string | null;
+  payments?: { status: string } | null;
   staff?: { name: string } | null;
   profiles?: { full_name: string; phone: string | null } | null;
   salons?: { name: string } | null;
@@ -94,6 +95,19 @@ export function ManageBookings({
       toast.error(errorMessage(e));
       setConfirmAction(null);
     },
+  });
+
+  const markPaid = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.rpc("mark_payment_received", { _booking_id: id });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Payment marked received");
+      qc.invalidateQueries({ queryKey: ["owner"] });
+      qc.invalidateQueries({ queryKey: ["admin"] });
+    },
+    onError: (e) => toast.error(errorMessage(e)),
   });
 
   const counts = {
@@ -164,6 +178,7 @@ export function ManageBookings({
                       Booking ID {b.booking_code ?? b.id.slice(0, 8).toUpperCase()}
                       {b.payment_method ? ` · ${PAYMENT_LABELS[b.payment_method] ?? b.payment_method}` : ""}
                       {b.finish_by ? ` · Finish by ${formatClock(b.finish_by)}` : ""}
+                      {b.payments?.status === "paid" ? " · Paid" : ""}
                     </p>
                     {b.notes && (
                       <p className="mt-1 whitespace-pre-line rounded-lg bg-muted/50 p-2 text-sm text-muted-foreground">
@@ -215,6 +230,18 @@ export function ManageBookings({
                     </Button>
                   </div>
                 )}
+                {b.payments?.status !== "paid" &&
+                  (b.status === "confirmed" || b.status === "completed") && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="mt-2"
+                      disabled={markPaid.isPending}
+                      onClick={() => markPaid.mutate(b.id)}
+                    >
+                      <IndianRupee /> Mark paid
+                    </Button>
+                  )}
               </li>
             );
           })}

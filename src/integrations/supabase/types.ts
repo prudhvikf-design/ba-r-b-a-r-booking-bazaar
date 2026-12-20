@@ -312,6 +312,45 @@ export type Database = {
           },
         ]
       }
+      notifications: {
+        Row: {
+          body: string | null
+          created_at: string
+          id: number
+          link: string | null
+          read_at: string | null
+          title: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string | null
+          created_at?: string
+          id?: never
+          link?: string | null
+          read_at?: string | null
+          title: string
+          user_id: string
+        }
+        Update: {
+          body?: string | null
+          created_at?: string
+          id?: never
+          link?: string | null
+          read_at?: string | null
+          title?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       offers: {
         Row: {
           created_at: string
@@ -696,6 +735,7 @@ export type Database = {
           status: Database["public"]["Enums"]["salon_status"]
           tagline: string | null
           updated_at: string
+          upi_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -725,6 +765,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["salon_status"]
           tagline?: string | null
           updated_at?: string
+          upi_id?: string | null
         }
         Update: {
           address_line?: string
@@ -753,6 +794,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["salon_status"]
           tagline?: string | null
           updated_at?: string
+          upi_id?: string | null
         }
         Relationships: [
           {
@@ -1211,6 +1253,10 @@ export type Database = {
           distance_km: number
           salon_id: string
         }[]
+      }
+      notify: {
+        Args: { _body: string; _link: string; _title: string; _user: string }
+        Returns: undefined
       }
       owner_submit_documents: {
         Args: { _paths: string[]; _salon_id: string }

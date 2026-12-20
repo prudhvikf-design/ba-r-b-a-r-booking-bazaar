@@ -34,6 +34,7 @@ export function SalonProfileForm({ salon }: { salon: Salon }) {
     amenities: salon.amenities.join(", "),
     cover_image: salon.cover_image ?? "demo:3",
     state: salon.state ?? "",
+    upi_id: salon.upi_id ?? "",
     latitude: salon.latitude != null ? String(salon.latitude) : "",
     longitude: salon.longitude != null ? String(salon.longitude) : "",
   });
@@ -103,6 +104,8 @@ export function SalonProfileForm({ salon }: { salon: Salon }) {
         throw new Error("Latitude must be between -90 and 90");
       if (lng !== null && (!Number.isFinite(lng) || lng < -180 || lng > 180))
         throw new Error("Longitude must be between -180 and 180");
+      if (form.upi_id.trim() && !/^[A-Za-z0-9._-]{2,64}@[A-Za-z0-9.-]{2,64}$/.test(form.upi_id.trim()))
+        throw new Error("Enter a valid UPI ID, e.g. salonname@okaxis");
       const amenities = form.amenities
         .split(",")
         .map((a) => a.trim())
@@ -124,6 +127,7 @@ export function SalonProfileForm({ salon }: { salon: Salon }) {
           amenities,
           cover_image: form.cover_image,
           state: form.state.trim() || null,
+          upi_id: form.upi_id.trim() || null,
           latitude: lat,
           longitude: lng,
           logo_url: logo,
@@ -229,6 +233,16 @@ export function SalonProfileForm({ salon }: { salon: Salon }) {
         <Label htmlFor="sp-phone">Mobile number *</Label>
         <Input id="sp-phone" type="tel" value={form.phone} onChange={set("phone")} />
         {err("phone")}
+      </div>
+      <div className="space-y-1.5">
+        <Label htmlFor="sp-upi">UPI ID (for customer payments)</Label>
+        <Input
+          id="sp-upi"
+          value={form.upi_id}
+          onChange={set("upi_id")}
+          placeholder="salonname@okaxis"
+          autoCapitalize="none"
+        />
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="sp-gender">Serves</Label>

@@ -147,7 +147,9 @@ function BookingDetail() {
             icon={Wallet}
             label="Price"
             value={formatINR(b.price_paise)}
-            sub="Pay at the salon · online payments coming soon"
+            sub={`${PAY_LABEL[b.payment_method] ?? "Pay at salon"} · ${
+              b.payments?.status === "paid" ? "Paid" : "Not paid yet"
+            }`}
           />
           {b.salons && (
             <Info
@@ -186,6 +188,30 @@ function BookingDetail() {
         )}
       </div>
 
+      {isMine &&
+        b.salons?.upi_id &&
+        b.payments?.status !== "paid" &&
+        ["pending", "confirmed", "completed"].includes(b.status) && (
+          <div className="mt-6 rounded-xl border border-primary/30 bg-primary/5 p-5">
+            <p className="font-semibold">Pay {formatINR(b.price_paise)} by UPI</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Opens GPay, PhonePe, Paytm or any UPI app with the amount filled in. Paid straight to{" "}
+              {b.salons.name} ({b.salons.upi_id}). The salon marks it received.
+            </p>
+            <Button asChild variant="hero" className="mt-3">
+              <a
+                href={`upi://pay?pa=${encodeURIComponent(b.salons.upi_id)}&pn=${encodeURIComponent(
+                  b.salons.name,
+                )}&am=${(b.price_paise / 100).toFixed(2)}&cu=INR&tn=${encodeURIComponent(
+                  `BaRbaR ${b.booking_code ?? b.id.slice(0, 8)}`,
+                )}`}
+              >
+                Pay with UPI app
+              </a>
+            </Button>
+          </div>
+        )}
+
       {isMine && b.status === "completed" && user && (
         <ReviewAndTip bookingId={b.id} customerId={user.id} />
       )}
@@ -219,6 +245,13 @@ function BookingDetail() {
     </div>
   );
 }
+
+const PAY_LABEL: Record<string, string> = {
+  pay_at_salon: "Pay at salon",
+  cash: "Cash",
+  upi: "UPI",
+  online: "Online",
+};
 
 function Info({
   icon: Icon,

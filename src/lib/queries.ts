@@ -162,7 +162,7 @@ export const slotsQuery = (
   });
 
 export const BOOKING_SELECT =
-  "*, salons(id, name, slug, area, city, address_line, phone, cover_image, is_demo), staff(id, name, title), services(id, name)";
+  "*, salons(id, name, slug, area, city, address_line, phone, cover_image, is_demo, upi_id), staff(id, name, title), services(id, name), payments(status)";
 
 export type BookingWithRefs = Awaited<ReturnType<typeof fetchMyBookings>>[number];
 

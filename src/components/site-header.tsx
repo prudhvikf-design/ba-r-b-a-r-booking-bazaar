@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/lib/auth";
 import { accountKind } from "@/lib/access";
+import { NotificationBell } from "@/components/notification-bell";
 import { initials } from "@/lib/format";
 
 type NavItem = {
@@ -86,6 +87,7 @@ export function SiteHeader() {
               </Button>
             </div>
           )}
+          {user && <NotificationBell />}
           {user && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>

@@ -31,9 +31,9 @@ const config: CapacitorConfig = {
   appName: profile.appName,
   webDir: "android-web",
   server: {
-    // Each APK opens its role-specific dashboard on the existing hosted BaRbaR site.
+    // Each APK opens its role-specific dashboard on the live BaRbaR site (Vercel).
     // A network connection is required.
-    url: `https://ba-r-b-a-r.lovable.app${profile.startPath}`,
+    url: `https://ba-r-b-a-r-booking-bazaar.vercel.app${profile.startPath}`,
     cleartext: false,
     androidScheme: "https",
   },
