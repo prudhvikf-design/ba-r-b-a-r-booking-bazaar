@@ -12,7 +12,7 @@ export interface SalonSearch {
   city?: string | undefined;
   gender?: SalonGender | undefined;
   category?: string | undefined;
-  sort?: "rating" | "price" | "name" | undefined;
+  sort?: "rating" | "price" | "price_desc" | "reviews" | "name" | undefined;
 }
 
 export const salonSearchQuery = (s: SalonSearch) =>
@@ -46,7 +46,12 @@ export const salonSearchQuery = (s: SalonSearch) =>
           ...r.services.filter((x) => x.is_active).map((x) => x.price_paise),
           Number.MAX_SAFE_INTEGER,
         );
+      const maxPrice = (r: SalonListItem) =>
+        Math.max(...r.services.filter((x) => x.is_active).map((x) => x.price_paise), 0);
       if (s.sort === "price") rows.sort((a, b) => minPrice(a) - minPrice(b));
+      else if (s.sort === "price_desc") rows.sort((a, b) => maxPrice(b) - maxPrice(a));
+      else if (s.sort === "reviews")
+        rows.sort((a, b) => Number(b.review_count ?? 0) - Number(a.review_count ?? 0));
       else if (s.sort === "name") rows.sort((a, b) => a.name.localeCompare(b.name));
       else rows.sort((a, b) => Number(b.rating ?? 0) - Number(a.rating ?? 0));
       return rows;

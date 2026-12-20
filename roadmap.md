@@ -25,8 +25,10 @@
 - [ ] Implement media upload/storage policies for review photos/videos and staff portfolios
 - [ ] Implement real online payment provider integration and server-side payment verification
 - [ ] Ensure staff-to-service assignments enforce same-salon ownership in database policies
-- [ ] Complete employee-wise daily/weekly/monthly revenue, services, tips, rating and appointment reporting in owner dashboard
-- [ ] Add location/distance-based search and salon/service filters as requirements specify
+- [x] Owner Reports tab: employee-wise services, customers, revenue, cancelled/no-show, top performer, service-wise and daily income, date filters and CSV export (from bookings)
+- [ ] Add tips, ratings and discounts to employee reports (needs migration 0005 live)
+- [x] Search sorts: top rated, most reviewed, lowest price, highest price
+- [ ] Add location/distance-based search (needs salon coordinates in the database)
 - [ ] Add customer completion-time preferences to booking flow and owner booking details
 - [ ] Run migration against target Supabase project, then run lint, tests, production build and signed-in workflow QA
 

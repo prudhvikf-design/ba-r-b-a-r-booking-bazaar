@@ -17,7 +17,7 @@ import { citiesQuery, salonSearchQuery, type SalonSearch } from "@/lib/queries";
 import { SERVICE_CATEGORIES, type SalonGender } from "@/lib/types";
 
 const GENDERS: SalonGender[] = ["men", "women", "unisex"];
-const SORTS = ["rating", "price", "name"] as const;
+const SORTS = ["rating", "price", "price_desc", "reviews", "name"] as const;
 
 export const Route = createFileRoute("/salons/")({
   validateSearch: (s: Record<string, unknown>): SalonSearch => ({
@@ -146,7 +146,9 @@ function SalonsPage() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="rating">Top rated</SelectItem>
+              <SelectItem value="reviews">Most reviewed</SelectItem>
               <SelectItem value="price">Lowest price</SelectItem>
+              <SelectItem value="price_desc">Highest price</SelectItem>
               <SelectItem value="name">Name (A–Z)</SelectItem>
             </SelectContent>
           </Select>

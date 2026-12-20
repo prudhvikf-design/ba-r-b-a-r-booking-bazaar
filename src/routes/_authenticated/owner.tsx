@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import {
   CalendarDays,
   Clock,
+  BarChart3,
   ExternalLink,
   IndianRupee,
   Plus,
@@ -27,6 +28,7 @@ import { RegisterSalonForm } from "@/components/owner/register-salon";
 import { SalonProfileForm } from "@/components/owner/salon-profile-form";
 import { ServicesManager } from "@/components/owner/services-manager";
 import { StaffManager } from "@/components/owner/staff-manager";
+import { StaffReports } from "@/components/owner/staff-reports";
 import { HoursEditor } from "@/components/owner/hours-editor";
 import { ManageBookings, type ManagedBooking } from "@/components/booking/manage-bookings";
 import { useAuth } from "@/lib/auth";
@@ -191,6 +193,9 @@ function OwnerPage() {
           <TabsTrigger value="staff">
             <Users className="size-4" /> Team
           </TabsTrigger>
+          <TabsTrigger value="reports">
+            <BarChart3 className="size-4" /> Reports
+          </TabsTrigger>
           <TabsTrigger value="hours">
             <Clock className="size-4" /> Hours
           </TabsTrigger>
@@ -206,6 +211,9 @@ function OwnerPage() {
         </TabsContent>
         <TabsContent value="staff">
           <StaffManager salonId={salon.id} />
+        </TabsContent>
+        <TabsContent value="reports">
+          <StaffReports salonId={salon.id} />
         </TabsContent>
         <TabsContent value="hours">
           <HoursEditor salonId={salon.id} />
