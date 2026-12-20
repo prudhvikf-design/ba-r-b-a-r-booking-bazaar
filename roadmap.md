@@ -29,7 +29,9 @@
 - [ ] Add tips, ratings and discounts to employee reports (needs migration 0005 live)
 - [x] Search sorts: top rated, most reviewed, lowest price, highest price
 - [ ] Add location/distance-based search (needs salon coordinates in the database)
-- [ ] Add customer completion-time preferences to booking flow and owner booking details
+- [x] Booking flow: payment choice (pay at salon/cash/UPI), finish-by time and instructions, sent to the owner in the booking note; stylist photo, experience and skills; booking ID on owner list
+- [x] Admin Reports tab: salon-wise bookings/revenue/customers, most booked and highest-revenue salon, service, category and city trends, daily report, CSV
+- [ ] Move payment method and finish-by into real booking columns (prompt in docs/LOVABLE_NEXT_STEPS.md)
 - [ ] Run migration against target Supabase project, then run lint, tests, production build and signed-in workflow QA
 
 ## External setup / owner actions

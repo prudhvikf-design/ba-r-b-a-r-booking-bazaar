@@ -150,7 +150,14 @@ export function ManageBookings({
                         </a>
                       )}
                     </p>
-                    {b.notes && <p className="mt-1 text-sm text-muted-foreground">“{b.notes}”</p>}
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Booking ID {b.id.slice(0, 8).toUpperCase()}
+                    </p>
+                    {b.notes && (
+                      <p className="mt-1 whitespace-pre-line rounded-lg bg-muted/50 p-2 text-sm text-muted-foreground">
+                        {b.notes}
+                      </p>
+                    )}
                   </div>
                   <span className="font-semibold">{formatINR(b.price_paise)}</span>
                 </div>

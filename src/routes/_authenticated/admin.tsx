@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import {
+  BarChart3,
   CalendarDays,
   IndianRupee,
   Tags,
@@ -13,6 +14,7 @@ import {
 } from "lucide-react";
 import { verifyAdminAccess } from "@/lib/admin.functions";
 import { AdminCategories } from "@/components/admin/admin-manage";
+import { AdminReports } from "@/components/admin/admin-reports";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   AdminBookings,
@@ -49,6 +51,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
 
 const TABS = [
   { value: "overview", label: "Overview", icon: LayoutDashboard },
+  { value: "reports", label: "Reports", icon: BarChart3 },
   { value: "salons", label: "Salons", icon: Store },
   { value: "users", label: "Customers", icon: Users },
   { value: "staff", label: "Barbers", icon: UserRound },
@@ -105,6 +108,9 @@ function AdminPage() {
         <div className="mt-6">
           <TabsContent value="overview">
             <AdminOverview onGo={(v) => setTab(v as TabValue)} />
+          </TabsContent>
+          <TabsContent value="reports">
+            <AdminReports />
           </TabsContent>
           <TabsContent value="users">
             <AdminUsers />

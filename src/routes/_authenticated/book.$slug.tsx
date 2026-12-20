@@ -7,6 +7,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { PAYMENT_CHOICES, composeBookingNotes, freeTextBudget, type PaymentChoice } from "@/lib/booking-notes";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DemoBadge, DemoNotice } from "@/components/status-badge";
 import { EmptyState, ErrorState } from "@/components/states";
@@ -57,6 +59,9 @@ function BookPage() {
   const [date, setDate] = useState<string>(istDateString());
   const [slot, setSlot] = useState<string | null>(null);
   const [notes, setNotes] = useState("");
+  const [payment, setPayment] = useState<PaymentChoice>("pay_at_salon");
+  const [finishBy, setFinishBy] = useState("");
+  const notesBudget = freeTextBudget({ payment, finishBy });
 
   // Skip to the first open day if today is closed.
   useEffect(() => {
@@ -79,7 +84,7 @@ function BookPage() {
         _service_id: serviceId!,
         _staff_id: staffId as string,
         _start_at: slot!,
-        ...(notes.trim() ? { _notes: notes.trim() } : {}),
+        _notes: composeBookingNotes({ payment, finishBy, notes }),
       });
       if (err) throw err;
       return data as string;
@@ -124,7 +129,7 @@ function BookPage() {
     );
   }
 
-  const canBook = !salon.is_demo && !!service && !!slot && notes.length <= 500;
+  const canBook = !salon.is_demo && !!service && !!slot && notes.length <= notesBudget;
 
   return (
     <div className="container-page py-6 pb-32 lg:pb-10">
@@ -192,8 +197,25 @@ function BookPage() {
                     setSlot(null);
                   }}
                   name={st.name}
-                  sub={st.title ?? "Stylist"}
-                  icon={<span className="font-display font-bold">{initials(st.name)}</span>}
+                  sub={[
+                    st.title ?? "Stylist",
+                    st.years_experience != null ? `${st.years_experience} yrs exp` : null,
+                    st.specialties.length ? st.specialties.slice(0, 2).join(", ") : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                  icon={
+                    st.avatar_url ? (
+                      <img
+                        src={st.avatar_url}
+                        alt=""
+                        className="size-10 rounded-full object-cover"
+                        loading="lazy"
+                      />
+                    ) : (
+                      <span className="font-display font-bold">{initials(st.name)}</span>
+                    )
+                  }
                 />
               ))}
             </div>
@@ -212,18 +234,56 @@ function BookPage() {
             />
           </Step>
 
-          <Step n={4} title="Anything we should know?" subtitle="Optional" done={false}>
-            <Label htmlFor="notes" className="sr-only">
-              Notes for the salon
-            </Label>
-            <Textarea
-              id="notes"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              maxLength={500}
-              placeholder="e.g. Short on the sides, keep length on top"
-            />
-            <p className="mt-1 text-right text-xs text-muted-foreground">{notes.length}/500</p>
+          <Step n={4} title="Payment method" done={!!payment}>
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Payment method">
+              {PAYMENT_CHOICES.map((p) => (
+                <button
+                  key={p.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={payment === p.value}
+                  onClick={() => setPayment(p.value)}
+                  className={`rounded-full border px-4 py-2 text-sm transition ${
+                    payment === p.value
+                      ? "border-primary bg-accent font-medium"
+                      : "border-border bg-card hover:border-primary/50"
+                  }`}
+                >
+                  {p.label}
+                </button>
+              ))}
+              <span className="rounded-full border border-dashed border-border px-4 py-2 text-sm text-muted-foreground">
+                Online payment — coming soon
+              </span>
+            </div>
+          </Step>
+
+          <Step n={5} title="Your instructions" subtitle="Optional" done={false}>
+            <div className="space-y-3">
+              <div className="max-w-xs space-y-1">
+                <Label htmlFor="finish-by">Need it finished by</Label>
+                <Input
+                  id="finish-by"
+                  type="time"
+                  value={finishBy}
+                  onChange={(e) => setFinishBy(e.target.value)}
+                />
+              </div>
+              <div>
+                <Label htmlFor="notes">Preferences and special instructions</Label>
+                <Textarea
+                  id="notes"
+                  className="mt-1"
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  maxLength={notesBudget}
+                  placeholder="e.g. Short on the sides, keep length on top. Sensitive skin."
+                />
+                <p className="mt-1 text-right text-xs text-muted-foreground">
+                  {notes.length}/{notesBudget}
+                </p>
+              </div>
+            </div>
           </Step>
         </div>
 
@@ -237,19 +297,23 @@ function BookPage() {
               />
               <Row label="Stylist" value={stylist ? stylist.name : "Any available"} />
               <Row
+                label="Payment"
+                value={PAYMENT_CHOICES.find((p) => p.value === payment)?.label ?? "Pay at salon"}
+              />
+              <Row
                 label="When"
                 value={slot ? `${formatLongDate(slot)}, ${formatTime(slot)}` : "—"}
               />
               <div className="gold-rule my-2" />
               <Row
-                label="Total (pay at salon)"
+                label="Total"
                 value={service ? formatINR(service.price_paise) : "—"}
                 strong
               />
             </dl>
             <p className="mt-3 text-xs text-muted-foreground">
-              No payment needed now. The salon will confirm your request. Online payments are coming
-              soon.
+              No payment needed now. You pay at the salon by your chosen method. The salon will
+              confirm your request.
             </p>
             <Button
               variant="hero"
