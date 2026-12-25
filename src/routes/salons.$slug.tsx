@@ -137,9 +137,9 @@ function SalonDetailPage() {
               </span>
             </span>
           )}
-          <span className="inline-flex items-center gap-1 text-muted-foreground">
-            <MapPin className="size-4" aria-hidden="true" /> {salon.address_line}, {salon.area},{" "}
-            {salon.city}
+          <span className="inline-flex items-center gap-1 font-semibold text-foreground/85">
+            <MapPin className="size-4 shrink-0 text-primary" aria-hidden="true" />{" "}
+            {joinAddress([salon.address_line, salon.area, salon.city])}
             {salon.pincode ? ` – ${salon.pincode}` : ""}
           </span>
           {salon.latitude != null && salon.longitude != null && (
@@ -360,4 +360,16 @@ function SalonDetailPage() {
       )}
     </div>
   );
+}
+
+/** Joins address parts, skipping blanks and parts already written (e.g. a city repeated in the address). */
+function joinAddress(parts: (string | null | undefined)[]): string {
+  const out: string[] = [];
+  for (const raw of parts) {
+    const p = raw?.trim();
+    if (!p) continue;
+    if (out.some((o) => o.toLowerCase().includes(p.toLowerCase()))) continue;
+    out.push(p);
+  }
+  return out.join(", ");
 }
