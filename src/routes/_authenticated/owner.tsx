@@ -125,16 +125,17 @@ function OwnerPage() {
 
   return (
     <div className="container-page py-8">
-      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="relative isolate mb-6 flex flex-col gap-4 overflow-hidden rounded-3xl bg-[oklch(0.16_0.05_255)] px-6 py-7 text-white shadow-xl sm:flex-row sm:items-end sm:justify-between sm:px-8">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-16 -z-10 size-56 rounded-full bg-sky-500/30 blur-3xl" />
         <div>
-          <p className="flex items-center gap-2 text-sm text-muted-foreground">
+          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-sky-300">
             <Store className="size-4" aria-hidden="true" /> Salon dashboard
           </p>
           <h1 className="mt-1 font-display text-3xl font-black tracking-tight sm:text-4xl">{salon.name}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <SalonStatusBadge status={salon.status} />
             {salon.is_demo && <DemoBadge />}
-            <span className="text-sm text-muted-foreground">
+            <span className="text-sm font-semibold text-white/85">
               {salon.area}, {salon.city}
             </span>
           </div>

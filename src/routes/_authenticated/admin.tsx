@@ -90,22 +90,22 @@ function AdminPage() {
   }).format(new Date());
   return (
     <div className="container-page py-6 sm:py-10">
-      <header className="relative overflow-hidden rounded-3xl bg-gold-gradient px-6 py-7 text-primary-foreground shadow-gold sm:px-10 sm:py-9">
+      <header className="relative overflow-hidden rounded-3xl bg-[oklch(0.16_0.05_255)] px-6 py-7 text-white shadow-xl sm:px-10 sm:py-9">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-16 -top-20 size-64 rounded-full bg-white/10 blur-2xl"
+          className="pointer-events-none absolute -right-16 -top-20 size-64 rounded-full bg-sky-500/30 blur-3xl"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -bottom-24 right-24 size-56 rounded-full bg-white/10 blur-3xl"
+          className="pointer-events-none absolute -bottom-24 right-24 size-56 rounded-full bg-indigo-500/25 blur-3xl"
         />
-        <p className="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.2em] text-primary-foreground/80">
+        <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-sky-300">
           <Shield className="size-3.5" aria-hidden="true" /> BaRbaR admin
         </p>
         <h1 className="mt-2 font-display text-3xl font-black tracking-tight sm:text-5xl">
-          Control room
+          Control <span className="bg-gradient-to-r from-sky-300 via-cyan-200 to-amber-200 bg-clip-text text-transparent">room</span>
         </h1>
-        <p className="mt-2 text-sm text-primary-foreground/85">{today}</p>
+        <p className="mt-2 text-sm font-semibold text-white/85">{today}</p>
       </header>
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as TabValue)} className="mt-6">

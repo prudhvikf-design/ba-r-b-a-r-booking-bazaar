@@ -158,8 +158,11 @@ function BookPage() {
           <ArrowLeft /> {salon.name}
         </Link>
       </Button>
-      <div className="mt-2 flex flex-wrap items-center gap-2">
-        <h1 className="font-display text-3xl font-black tracking-tight sm:text-4xl">Book at {salon.name}</h1>
+      <div className="relative isolate mt-2 flex flex-wrap items-center gap-2 overflow-hidden rounded-3xl bg-[oklch(0.16_0.05_255)] px-6 py-7 text-white shadow-xl sm:px-8">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-16 -z-10 size-56 rounded-full bg-sky-500/30 blur-3xl" />
+        <h1 className="font-display text-3xl font-black tracking-tight sm:text-4xl">
+          Book at <span className="bg-gradient-to-r from-sky-300 via-cyan-200 to-amber-200 bg-clip-text text-transparent">{salon.name}</span>
+        </h1>
         {salon.is_demo && <DemoBadge />}
       </div>
       {salon.is_demo && <DemoNotice className="mt-4 max-w-2xl" />}
