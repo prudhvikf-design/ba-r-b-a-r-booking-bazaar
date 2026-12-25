@@ -80,21 +80,21 @@ function Landing() {
           alt="A barber giving a fade haircut in a premium barbershop"
           width={1600}
           height={1008}
-          className="absolute inset-0 -z-10 size-full object-cover opacity-70"
+          className="absolute inset-0 -z-10 size-full object-cover opacity-40"
           fetchPriority="high"
         />
         <div className="absolute inset-0 -z-10 bg-hero-fade" />
         <div className="container-page pb-16 pt-20 sm:pb-24 sm:pt-28">
           <div className="max-w-2xl animate-rise">
-            <p className="text-sm font-semibold uppercase tracking-[0.25em] text-primary">
+            <p className="text-sm font-bold uppercase tracking-[0.25em] text-primary">
               Salons · Barbers · India
             </p>
-            <h1 className="mt-4 font-display text-5xl font-bold leading-[1.05] sm:text-6xl lg:text-7xl">
+            <h1 className="mt-4 font-display text-5xl font-black leading-[1.05] text-foreground sm:text-6xl lg:text-7xl">
               Look sharp.
               <br />
               <span className="text-gold-gradient">Book in seconds.</span>
             </h1>
-            <p className="mt-5 max-w-lg text-lg text-muted-foreground">
+            <p className="mt-5 max-w-lg text-lg font-semibold text-foreground/90">
               Discover trusted salons and barbers near you, compare prices in rupees, and pick a
               slot that fits your day.
             </p>
@@ -136,7 +136,7 @@ function Landing() {
               <Link
                 to="/auth"
                 search={{ mode: "signin" }}
-                className="text-muted-foreground hover:text-foreground"
+                className="font-medium text-foreground/80 hover:text-foreground"
               >
                 Already a member? <span className="text-primary">Sign in</span>
               </Link>
@@ -161,7 +161,7 @@ function Landing() {
               <span className="grid size-10 place-items-center rounded-full bg-accent text-primary">
                 <p.icon className="size-5" aria-hidden="true" />
               </span>
-              <span className="font-medium">{p.label}</span>
+              <span className="font-semibold">{p.label}</span>
             </Link>
           ))}
         </div>
@@ -174,7 +174,7 @@ function Landing() {
             <h2 id="featured" className="font-display text-3xl font-bold">
               Featured salons
             </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <p className="mt-1 text-sm font-medium text-foreground/75">
               Top-rated places to get groomed this week.
             </p>
           </div>
