@@ -133,7 +133,7 @@ export function AdminProspects() {
     <section className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="font-display text-2xl font-bold">Invite list</h2>
+          <h2 className="font-display text-2xl font-black tracking-tight">Invite list</h2>
           <p className="text-sm text-muted-foreground">
             Salons you found on Google Maps or around town. Call or WhatsApp them, and add them to
             BaRbaR once the owner agrees. Customers never see this list.

@@ -68,7 +68,7 @@ function ResetPassword() {
         onSubmit={submit}
         className="w-full max-w-md space-y-4 rounded-xl border border-border bg-card p-6"
       >
-        <h1 className="font-display text-3xl font-bold">Set a new password</h1>
+        <h1 className="font-display text-3xl font-black tracking-tight">Set a new password</h1>
         {!ready ? (
           <p className="text-muted-foreground">Open this page from the reset link in your email.</p>
         ) : (

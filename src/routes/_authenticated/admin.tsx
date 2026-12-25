@@ -102,7 +102,7 @@ function AdminPage() {
         <p className="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.2em] text-primary-foreground/80">
           <Shield className="size-3.5" aria-hidden="true" /> BaRbaR admin
         </p>
-        <h1 className="mt-2 font-display text-3xl font-bold tracking-tight sm:text-5xl">
+        <h1 className="mt-2 font-display text-3xl font-black tracking-tight sm:text-5xl">
           Control room
         </h1>
         <p className="mt-2 text-sm text-primary-foreground/85">{today}</p>

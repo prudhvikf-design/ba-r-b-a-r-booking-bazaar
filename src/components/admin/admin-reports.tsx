@@ -289,7 +289,7 @@ function Tile({ icon: Icon, label, value }: { icon: typeof Award; label: string;
   return (
     <div className="rounded-xl border border-border bg-card p-4">
       <Icon className="size-4 text-primary" aria-hidden="true" />
-      <p className="mt-2 font-display text-2xl font-bold">{value}</p>
+      <p className="mt-2 font-display text-2xl font-black tracking-tight">{value}</p>
       <p className="text-xs text-muted-foreground">{label}</p>
     </div>
   );

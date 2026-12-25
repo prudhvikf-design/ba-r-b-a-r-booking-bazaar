@@ -159,7 +159,7 @@ function BookPage() {
         </Link>
       </Button>
       <div className="mt-2 flex flex-wrap items-center gap-2">
-        <h1 className="font-display text-3xl font-bold sm:text-4xl">Book at {salon.name}</h1>
+        <h1 className="font-display text-3xl font-black tracking-tight sm:text-4xl">Book at {salon.name}</h1>
         {salon.is_demo && <DemoBadge />}
       </div>
       {salon.is_demo && <DemoNotice className="mt-4 max-w-2xl" />}

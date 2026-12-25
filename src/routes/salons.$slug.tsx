@@ -123,7 +123,7 @@ function SalonDetailPage() {
               className="size-14 shrink-0 rounded-xl border border-border bg-card object-cover"
             />
           )}
-          <h1 className="font-display text-4xl font-bold sm:text-5xl">{salon.name}</h1>
+          <h1 className="font-display text-4xl font-black tracking-tight sm:text-5xl">{salon.name}</h1>
         </div>
         {salon.is_demo && <DemoNotice className="mt-3 max-w-2xl" />}
         {salon.tagline && <p className="mt-1 text-lg text-muted-foreground">{salon.tagline}</p>}
@@ -184,7 +184,7 @@ function SalonDetailPage() {
             )}
             <OffersList salonId={salon.id} title="Offers at this salon" />
             <section aria-labelledby="menu">
-              <h2 id="menu" className="font-display text-2xl font-bold">
+              <h2 id="menu" className="font-display text-2xl font-black tracking-tight">
                 Service menu
               </h2>
               {services.length === 0 ? (
@@ -232,7 +232,7 @@ function SalonDetailPage() {
             </section>
 
             <section aria-labelledby="team">
-              <h2 id="team" className="font-display text-2xl font-bold">
+              <h2 id="team" className="font-display text-2xl font-black tracking-tight">
                 Meet the team
               </h2>
               {staff.length === 0 ? (

@@ -22,7 +22,7 @@ export function SalonReviews({ salonId }: { salonId: string }) {
   if (!q.data?.length) return null;
   return (
     <section aria-labelledby="reviews">
-      <h2 id="reviews" className="font-display text-2xl font-bold">
+      <h2 id="reviews" className="font-display text-2xl font-black tracking-tight">
         Reviews
       </h2>
       <ul className="mt-4 space-y-3">

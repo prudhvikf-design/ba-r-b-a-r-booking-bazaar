@@ -81,10 +81,11 @@ export function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div className="relative isolate mb-6 flex flex-col gap-4 overflow-hidden rounded-3xl bg-[oklch(0.16_0.05_255)] px-6 py-7 text-white shadow-xl sm:flex-row sm:items-end sm:justify-between sm:px-8">
+      <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-16 -z-10 size-56 rounded-full bg-sky-500/30 blur-3xl" />
       <div>
-        <h1 className="font-display text-3xl font-bold sm:text-4xl">{title}</h1>
-        {description && <p className="mt-1 text-muted-foreground">{description}</p>}
+        <h1 className="font-display text-3xl font-black tracking-tight sm:text-4xl">{title}</h1>
+        {description && <p className="mt-1.5 font-medium text-white/85">{description}</p>}
       </div>
       {actions}
     </div>

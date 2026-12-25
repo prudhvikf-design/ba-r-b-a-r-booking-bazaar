@@ -155,7 +155,9 @@ function AuthPage() {
   };
 
   return (
-    <div className="grid min-h-[calc(100vh-4rem)] lg:grid-cols-2">
+    <div className="relative isolate grid min-h-[calc(100vh-4rem)] overflow-hidden bg-[oklch(0.16_0.05_255)] lg:grid-cols-2">
+      <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 -z-10 size-96 rounded-full bg-sky-500/25 blur-3xl" />
+      <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 left-10 -z-10 size-96 rounded-full bg-indigo-500/20 blur-3xl" />
       <div className="relative hidden lg:block">
         <img
           src={heroImg}
@@ -164,29 +166,39 @@ function AuthPage() {
           width={1600}
           height={1008}
         />
-        <div className="absolute inset-0 bg-hero-fade" />
-        <div className="absolute bottom-10 left-10 right-10">
-          <p className="font-display text-4xl font-bold leading-tight">
-            Your next great cut is a few taps away.
+        <div className="absolute inset-0 bg-gradient-to-t from-[oklch(0.14_0.05_255)] via-[oklch(0.16_0.05_255/0.6)] to-transparent" />
+        <div className="absolute bottom-12 left-10 right-10 text-white">
+          <p className="font-display text-5xl font-black leading-tight tracking-tight">
+            Your next great cut is{" "}
+            <span className="bg-gradient-to-r from-sky-300 via-cyan-200 to-amber-200 bg-clip-text text-transparent">
+              a few taps away.
+            </span>
           </p>
-          <p className="mt-2 text-muted-foreground">
+          <p className="mt-3 text-lg font-semibold text-white/85">
             Book trusted salons and barbers across India.
           </p>
         </div>
       </div>
       <div className="flex items-center justify-center px-4 py-10">
-        <div className="w-full max-w-md animate-rise">
-          <h1 className="font-display text-4xl font-bold">
+        <div className="w-full max-w-md animate-rise overflow-hidden rounded-[2rem] bg-card shadow-2xl shadow-black/50">
+          <div className="bg-gradient-to-br from-sky-500 via-blue-600 to-indigo-800 px-7 pb-7 pt-7 text-white sm:px-9">
+          <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.25em] text-white/85">
+            <span className="size-2 rounded-full bg-emerald-300" aria-hidden="true" />
+            BaRbaR
+          </p>
+          <h1 className="mt-2 font-display text-4xl font-black tracking-tight">
             {mode === "signup" ? "Create your account" : "Welcome back"}
           </h1>
-          <p className="mt-2 text-muted-foreground">
+          <p className="mt-2 font-medium text-white/85">
             {mode === "signup"
               ? "Register with your name, mobile number and a password."
               : "Sign in with your mobile number and password."}
           </p>
+          </div>
+          <div className="px-7 pb-8 pt-6 sm:px-9">
 
           <div
-            className="mt-6 grid grid-cols-2 gap-1 rounded-xl border border-border bg-muted p-1"
+            className="grid grid-cols-2 gap-1 rounded-xl border border-border bg-muted p-1"
             role="tablist"
             aria-label="Account"
           >
@@ -197,8 +209,8 @@ function AuthPage() {
                 role="tab"
                 aria-selected={mode === m}
                 onClick={() => changeMode(m)}
-                className={`rounded-lg py-2.5 text-sm font-medium transition ${
-                  mode === m ? "bg-card shadow-sm" : "text-muted-foreground"
+                className={`rounded-lg py-2.5 text-sm font-bold transition ${
+                  mode === m ? "bg-primary text-primary-foreground shadow" : "text-muted-foreground"
                 }`}
               >
                 {m === "signup" ? "Register" : "Sign in"}
@@ -283,10 +295,11 @@ function AuthPage() {
                 placeholder={mode === "signup" ? "At least 6 characters" : "Your password"}
               />
             </Field>
-            <Button type="submit" variant="hero" size="lg" className="w-full" disabled={busy}>
+            <Button type="submit" variant="hero" size="xl" className="w-full text-base font-bold" disabled={busy}>
               {busy ? "Please wait…" : mode === "signup" ? "Register" : "Sign in"}
             </Button>
           </form>
+          </div>
         </div>
       </div>
     </div>

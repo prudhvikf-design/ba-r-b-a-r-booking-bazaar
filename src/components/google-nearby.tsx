@@ -93,7 +93,7 @@ export function GoogleNearby({
 
   return (
     <section className="mt-10" aria-labelledby="google-nearby">
-      <h2 id="google-nearby" className="font-display text-2xl font-bold">
+      <h2 id="google-nearby" className="font-display text-2xl font-black tracking-tight">
         More salons nearby
       </h2>
       <p className="text-sm text-muted-foreground">

@@ -244,7 +244,7 @@ function HeroStat({
       >
         {label}
       </p>
-      <p className="mt-3 font-display text-3xl font-bold tabular-nums sm:text-4xl">{value}</p>
+      <p className="mt-3 font-display text-3xl font-black tracking-tight tabular-nums sm:text-4xl">{value}</p>
       <p
         className={`mt-1 text-xs ${featured ? "text-primary-foreground/80" : "text-muted-foreground"}`}
       >
@@ -270,7 +270,7 @@ function MiniStat({
       <span className="grid size-9 place-items-center rounded-xl bg-primary/10 text-primary">
         <Icon className="size-4" aria-hidden="true" />
       </span>
-      <p className="mt-3 font-display text-2xl font-bold tabular-nums">{value}</p>
+      <p className="mt-3 font-display text-2xl font-black tracking-tight tabular-nums">{value}</p>
       <p className="text-xs text-muted-foreground">{label}</p>
     </>
   );
@@ -1066,7 +1066,7 @@ export function AdminCommission() {
         ].map((c) => (
           <div key={c.label} className="rounded-xl border border-border bg-card p-4">
             <c.icon className="size-4 text-primary" aria-hidden="true" />
-            <p className="mt-2 font-display text-2xl font-bold">{c.value}</p>
+            <p className="mt-2 font-display text-2xl font-black tracking-tight">{c.value}</p>
             <p className="text-xs text-muted-foreground">{c.label}</p>
           </div>
         ))}

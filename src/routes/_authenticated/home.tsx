@@ -60,16 +60,19 @@ function HomePage() {
 
   return (
     <div className="container-page py-8">
-      <h1 className="font-display text-4xl font-bold">
-        {firstName ? (
-          <>
-            Namaste, <span className="text-gold-gradient">{firstName}</span>
-          </>
-        ) : (
-          "Welcome to BaRbaR"
-        )}
-      </h1>
-      <p className="mt-1 text-muted-foreground">Ready for a fresh look?</p>
+      <div className="relative isolate overflow-hidden rounded-3xl bg-[oklch(0.16_0.05_255)] px-6 py-8 text-white shadow-xl sm:px-10">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-20 -z-10 size-64 rounded-full bg-sky-500/30 blur-3xl" />
+        <h1 className="font-display text-4xl font-black tracking-tight">
+          {firstName ? (
+            <>
+              Namaste, <span className="bg-gradient-to-r from-sky-300 via-cyan-200 to-amber-200 bg-clip-text text-transparent">{firstName}</span>
+            </>
+          ) : (
+            "Welcome to BaRbaR"
+          )}
+        </h1>
+        <p className="mt-2 text-lg font-semibold text-white/85">Ready for a fresh look?</p>
+      </div>
 
       <form onSubmit={onSearch} role="search" className="mt-6 flex max-w-xl gap-2">
         <div className="relative flex-1">
@@ -116,7 +119,7 @@ function HomePage() {
 
       <section className="mt-10" aria-labelledby="nearby">
         <div className="mb-4 flex items-center justify-between">
-          <h2 id="nearby" className="font-display text-2xl font-bold">
+          <h2 id="nearby" className="font-display text-2xl font-black tracking-tight">
             {city ? `Salons in ${city}` : "Top-rated salons"}
           </h2>
           {!city && (
@@ -149,7 +152,7 @@ function HomePage() {
       </section>
       <section className="mt-12" aria-labelledby="upcoming">
         <div className="mb-4 flex items-center justify-between">
-          <h2 id="upcoming" className="font-display text-2xl font-bold">
+          <h2 id="upcoming" className="font-display text-2xl font-black tracking-tight">
             Upcoming appointments
           </h2>
           <Link to="/bookings" className="text-sm text-primary hover:underline">

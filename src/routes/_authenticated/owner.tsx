@@ -130,7 +130,7 @@ function OwnerPage() {
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
             <Store className="size-4" aria-hidden="true" /> Salon dashboard
           </p>
-          <h1 className="mt-1 font-display text-3xl font-bold sm:text-4xl">{salon.name}</h1>
+          <h1 className="mt-1 font-display text-3xl font-black tracking-tight sm:text-4xl">{salon.name}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <SalonStatusBadge status={salon.status} />
             {salon.is_demo && <DemoBadge />}
@@ -329,7 +329,7 @@ function Stat({ label, value, icon: Icon }: { label: string; value: string; icon
   return (
     <div className="rounded-xl border border-border bg-card p-4">
       <Icon className="size-4 text-primary" aria-hidden="true" />
-      <p className="mt-2 font-display text-2xl font-bold">{value}</p>
+      <p className="mt-2 font-display text-2xl font-black tracking-tight">{value}</p>
       <p className="text-xs text-muted-foreground">{label}</p>
     </div>
   );

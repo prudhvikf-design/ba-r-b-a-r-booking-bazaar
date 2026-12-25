@@ -48,7 +48,7 @@ export function OffersList({
     <section aria-labelledby={`offers-${salonId ?? "all"}`}>
       <h2
         id={`offers-${salonId ?? "all"}`}
-        className="mb-3 flex items-center gap-2 font-display text-2xl font-bold"
+        className="mb-3 flex items-center gap-2 font-display text-2xl font-black tracking-tight"
       >
         <Tag className="size-5 text-primary" aria-hidden="true" /> {title}
       </h2>

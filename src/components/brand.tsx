@@ -11,7 +11,7 @@ export function Brand({ className = "" }: { className?: string }) {
       <span className="grid size-8 place-items-center rounded-full bg-gold-gradient text-primary-foreground shadow-gold">
         <Scissors className="size-4 -rotate-45" aria-hidden="true" />
       </span>
-      <span className="font-display text-2xl font-bold tracking-tight">
+      <span className="font-display text-2xl font-black tracking-tight">
         Ba<span className="text-gold-gradient">R</span>ba
         <span className="text-gold-gradient">R</span>
       </span>

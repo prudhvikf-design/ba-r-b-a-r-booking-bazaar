@@ -168,7 +168,7 @@ export function AdminActivity() {
           ] as const
         ).map(([label, n]) => (
           <div key={label} className="rounded-xl border border-border bg-card p-4">
-            <p className="font-display text-2xl font-bold">{n}</p>
+            <p className="font-display text-2xl font-black tracking-tight">{n}</p>
             <p className="text-xs text-muted-foreground">{label} · last 30 days</p>
           </div>
         ))}

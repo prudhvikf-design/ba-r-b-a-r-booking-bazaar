@@ -117,7 +117,7 @@ function BookingDetail() {
             <p className="text-xs uppercase tracking-widest text-muted-foreground">
               Booking #{b.id.slice(0, 8).toUpperCase()}
             </p>
-            <h1 className="mt-1 font-display text-3xl font-bold">{b.service_name}</h1>
+            <h1 className="mt-1 font-display text-3xl font-black tracking-tight">{b.service_name}</h1>
             <p className="mt-1 flex flex-wrap items-center gap-2 text-muted-foreground">
               {b.salons?.name}
               {b.salons?.is_demo && <DemoBadge />}
