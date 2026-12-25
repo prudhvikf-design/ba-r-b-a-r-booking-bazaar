@@ -99,23 +99,29 @@ function AdminLoginPage() {
   };
 
   return (
-    <main className="container-page flex min-h-[calc(100vh-4rem)] items-center justify-center py-12">
-      <section className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
-        <div className="mb-6 flex size-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
-          <ShieldCheck className="size-6" aria-hidden="true" />
+    <main className="relative isolate flex min-h-[calc(100vh-4rem)] items-center justify-center overflow-hidden bg-[oklch(0.16_0.05_255)] px-4 py-12">
+      <div aria-hidden="true" className="pointer-events-none absolute -left-24 -top-24 -z-10 size-96 rounded-full bg-sky-500/25 blur-3xl" />
+      <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 -right-24 -z-10 size-96 rounded-full bg-indigo-500/25 blur-3xl" />
+      <section className="w-full max-w-md overflow-hidden rounded-[2rem] bg-card shadow-2xl shadow-black/50">
+        <div className="relative bg-gradient-to-br from-sky-500 via-blue-600 to-indigo-800 px-7 pb-8 pt-7 text-white sm:px-9">
+          <div className="flex size-14 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/30">
+            <ShieldCheck className="size-7" aria-hidden="true" />
+          </div>
+          <p className="mt-5 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.25em] text-white/85">
+            <span className="size-2 rounded-full bg-emerald-300" aria-hidden="true" />
+            BaRbaR · Restricted area
+          </p>
+          <h1 className="mt-2 font-display text-4xl font-black tracking-tight">Admin sign in</h1>
+          <p className="mt-2 text-sm font-medium text-white/85">
+            Only administrator accounts can open the control room. Customer and salon-owner accounts
+            cannot access it.
+          </p>
         </div>
-        <p className="text-sm font-medium uppercase tracking-wider text-primary">
-          BaRbaR · Restricted area
-        </p>
-        <h1 className="mt-2 font-display text-3xl font-bold">Admin sign in</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Sign in with an existing administrator account. Customer and salon-owner accounts cannot
-          access this dashboard.
-        </p>
+        <div className="p-7 sm:p-9">
 
-        <form onSubmit={onSubmit} className="mt-7 space-y-4">
+        <form onSubmit={onSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="admin-email">Mobile number or email</Label>
+            <Label htmlFor="admin-email" className="font-semibold">Mobile number or email</Label>
             <Input
               id="admin-email"
               type="text"
@@ -125,10 +131,11 @@ function AdminLoginPage() {
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               placeholder="98765 43210"
+              className="h-12 text-base"
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="admin-password">Password</Label>
+            <Label htmlFor="admin-password" className="font-semibold">Password</Label>
             <Input
               id="admin-password"
               type="password"
@@ -138,9 +145,10 @@ function AdminLoginPage() {
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               placeholder="Enter your password"
+              className="h-12 text-base"
             />
           </div>
-          <Button type="submit" variant="hero" size="lg" className="w-full" disabled={busy}>
+          <Button type="submit" variant="hero" size="xl" className="w-full text-base font-bold" disabled={busy}>
             {busy ? "Verifying access…" : "Sign in as admin"}
           </Button>
         </form>
@@ -168,6 +176,7 @@ function AdminLoginPage() {
           <Link to="/auth" className="font-medium text-primary hover:underline">
             Customer sign in
           </Link>
+        </div>
         </div>
       </section>
     </main>
