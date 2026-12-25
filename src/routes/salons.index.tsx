@@ -113,11 +113,18 @@ function SalonsPage() {
 
   return (
     <div className="container-page py-8">
-      <h1 className="font-display text-4xl font-bold">Find your salon</h1>
-      <p className="mt-1 text-muted-foreground">
+      <div className="relative isolate -mx-4 mb-6 overflow-hidden bg-[oklch(0.16_0.05_255)] px-6 py-8 text-white sm:mx-0 sm:rounded-3xl sm:px-10 sm:py-10">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-20 -z-10 size-64 rounded-full bg-sky-500/25 blur-3xl" />
+        <p className="text-xs font-bold uppercase tracking-[0.25em] text-sky-300">Book your chair</p>
+        <h1 className="mt-2 font-display text-4xl font-black tracking-tight sm:text-5xl">
+          Find your{" "}
+          <span className="bg-gradient-to-r from-sky-300 via-cyan-200 to-amber-200 bg-clip-text text-transparent">salon</span>
+        </h1>
+        <p className="mt-2 font-semibold text-white/85">
         {search.city ? `Salons in ${search.city}` : "Salons and barbers across India"}
         {search.category ? ` offering ${search.category.toLowerCase()} services` : ""}
       </p>
+      </div>
 
       <form onSubmit={onSubmit} role="search" className="mt-6 flex gap-2">
         <div className="relative flex-1">

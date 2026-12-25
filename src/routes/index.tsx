@@ -170,41 +170,47 @@ function Landing() {
       </section>
 
       {/* Popular services */}
-      <section className="container-page py-14" aria-labelledby="popular">
-        <h2 id="popular" className="font-display text-3xl font-bold">
+      <section className="container-page py-14 sm:py-20" aria-labelledby="popular">
+        <p className="text-xs font-bold uppercase tracking-[0.25em] text-primary">What do you need today?</p>
+        <h2 id="popular" className="mt-2 font-display text-4xl font-black tracking-tight sm:text-5xl">
           Popular services
         </h2>
-        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
           {POPULAR.map((p) => (
             <Link
               key={p.category}
               to="/salons"
               search={{ category: p.category }}
-              className="group flex flex-col items-start gap-3 rounded-xl border border-border bg-card p-4 transition hover:border-primary/60"
+              className="group relative flex flex-col items-start gap-4 overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-card transition duration-300 hover:-translate-y-1 hover:border-primary/50 hover:shadow-xl"
             >
-              <span className="grid size-10 place-items-center rounded-full bg-accent text-primary">
-                <p.icon className="size-5" aria-hidden="true" />
+              <span className="grid size-12 place-items-center rounded-2xl bg-gradient-to-br from-sky-500 to-blue-700 text-white shadow-lg shadow-blue-500/30 transition group-hover:scale-110">
+                <p.icon className="size-6" aria-hidden="true" />
               </span>
-              <span className="font-semibold">{p.label}</span>
+              <span className="text-base font-bold leading-tight">{p.label}</span>
+              <ArrowRight
+                className="absolute right-4 top-5 size-4 text-primary opacity-0 transition group-hover:opacity-100"
+                aria-hidden="true"
+              />
             </Link>
           ))}
         </div>
       </section>
 
       {/* Featured */}
-      <section className="container-page py-6" aria-labelledby="featured">
-        <div className="mb-6 flex items-end justify-between gap-4">
+      <section className="container-page pb-16" aria-labelledby="featured">
+        <div className="mb-8 flex items-end justify-between gap-4">
           <div>
-            <h2 id="featured" className="font-display text-3xl font-bold">
+            <p className="text-xs font-bold uppercase tracking-[0.25em] text-primary">Handpicked for you</p>
+            <h2 id="featured" className="mt-2 font-display text-4xl font-black tracking-tight sm:text-5xl">
               Featured salons
             </h2>
-            <p className="mt-1 text-sm font-medium text-foreground/75">
+            <p className="mt-2 text-base font-medium text-foreground/75">
               Top-rated places to get groomed this week.
             </p>
           </div>
           <Link
             to="/salons"
-            className="hidden items-center gap-1 text-sm text-primary hover:underline sm:inline-flex"
+            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary/10 px-4 py-2 text-sm font-bold text-primary hover:bg-primary/15"
           >
             View all <ArrowRight className="size-4" aria-hidden="true" />
           </Link>
@@ -215,8 +221,16 @@ function Landing() {
           <ErrorState error={featured.error} onRetry={() => featured.refetch()} />
         ) : !featured.data?.length ? (
           <EmptyState
-            title="No salons yet"
-            description="Salons will appear here once they're approved."
+            icon={<Sparkles className="size-5" aria-hidden="true" />}
+            title="Top salons are joining soon"
+            description="We're approving the best salons in your city. Own one? List it free and be featured first."
+            action={
+              <Button asChild variant="hero">
+                <Link to="/auth" search={{ mode: "signup", as: "owner" }}>
+                  List your salon free
+                </Link>
+              </Button>
+            }
           />
         ) : (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -228,12 +242,18 @@ function Landing() {
       </section>
 
       {/* How it works */}
-      <section className="mt-16 bg-paper py-16 text-paper-foreground" aria-labelledby="how">
+      <section
+        className="relative isolate overflow-hidden bg-[oklch(0.16_0.05_255)] py-16 text-white sm:mx-4 sm:rounded-[2.5rem] sm:py-24"
+        aria-labelledby="how"
+      >
+        <div aria-hidden="true" className="pointer-events-none absolute -left-24 top-10 -z-10 size-80 rounded-full bg-sky-500/20 blur-3xl" />
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 right-0 -z-10 size-80 rounded-full bg-amber-300/10 blur-3xl" />
         <div className="container-page">
-          <h2 id="how" className="font-display text-3xl font-bold sm:text-4xl">
-            How BaRbaR works
+          <p className="text-xs font-bold uppercase tracking-[0.25em] text-sky-300">Simple as 1, 2, 3</p>
+          <h2 id="how" className="mt-2 font-display text-4xl font-black tracking-tight sm:text-5xl">
+            How <span className="bg-gradient-to-r from-sky-300 via-cyan-200 to-amber-200 bg-clip-text text-transparent">BaRbaR</span> works
           </h2>
-          <div className="mt-8 grid gap-6 sm:grid-cols-3">
+          <div className="mt-10 grid gap-5 sm:grid-cols-3">
             {[
               {
                 icon: Search,
@@ -248,23 +268,24 @@ function Landing() {
               {
                 icon: Scissors,
                 title: "Show up & shine",
-                text: "Get reminders in your bookings, reschedule or cancel anytime. Pay at the salon.",
+                text: "Get reminders, reschedule or cancel anytime. Pay at the salon.",
               },
             ].map((s, i) => (
               <div
                 key={s.title}
-                className="rounded-xl border border-paper-foreground/10 bg-paper p-6"
+                className="relative rounded-3xl bg-white/[0.06] p-7 ring-1 ring-white/15 backdrop-blur transition hover:bg-white/[0.1]"
               >
-                <div className="flex items-center gap-3">
-                  <span className="grid size-10 place-items-center rounded-full bg-gold-gradient text-primary-foreground">
-                    <s.icon className="size-5" aria-hidden="true" />
-                  </span>
-                  <span className="font-display text-sm font-semibold text-paper-muted">
-                    Step {i + 1}
-                  </span>
-                </div>
-                <h3 className="mt-4 font-display text-2xl font-bold">{s.title}</h3>
-                <p className="mt-2 text-paper-muted">{s.text}</p>
+                <span
+                  aria-hidden="true"
+                  className="absolute right-6 top-4 font-display text-6xl font-black text-white/10"
+                >
+                  {i + 1}
+                </span>
+                <span className="grid size-12 place-items-center rounded-2xl bg-gradient-to-br from-sky-400 to-blue-600 text-white shadow-lg shadow-sky-500/30">
+                  <s.icon className="size-6" aria-hidden="true" />
+                </span>
+                <h3 className="mt-5 font-display text-2xl font-black">{s.title}</h3>
+                <p className="mt-2 font-medium leading-relaxed text-white/80">{s.text}</p>
               </div>
             ))}
           </div>
@@ -272,21 +293,35 @@ function Landing() {
       </section>
 
       {/* Owner CTA */}
-      <section className="container-page py-16">
-        <div className="flex flex-col items-start justify-between gap-6 rounded-2xl border border-primary/40 bg-card-gradient p-8 sm:flex-row sm:items-center">
-          <div>
-            <Store className="size-8 text-primary" aria-hidden="true" />
-            <h2 className="mt-3 font-display text-3xl font-bold">Own a salon or barbershop?</h2>
-            <p className="mt-1 max-w-lg text-muted-foreground">
-              List your salon, manage services, staff and opening hours, and accept bookings — free
-              while in preview.
-            </p>
+      <section className="container-page py-16 sm:py-20">
+        <div className="relative isolate overflow-hidden rounded-[2rem] bg-gradient-to-br from-sky-500 via-blue-600 to-indigo-800 p-8 text-white shadow-2xl shadow-blue-700/30 sm:p-12">
+          <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-16 -z-10 size-72 rounded-full bg-white/15 blur-2xl" />
+          <div className="flex flex-col items-start justify-between gap-8 lg:flex-row lg:items-center">
+            <div>
+              <span className="grid size-12 place-items-center rounded-2xl bg-white/15 ring-1 ring-white/30">
+                <Store className="size-6" aria-hidden="true" />
+              </span>
+              <h2 className="mt-4 font-display text-4xl font-black tracking-tight sm:text-5xl">
+                Own a salon or barbershop?
+              </h2>
+              <p className="mt-3 max-w-xl text-lg font-medium text-white/90">
+                Get new customers from your area, manage staff and bookings in one place, and see
+                your daily income. Free while in preview.
+              </p>
+              <ul className="mt-5 flex flex-wrap gap-2 text-sm font-semibold">
+                {["Free listing", "Online bookings", "Staff & revenue reports", "UPI payments"].map((t) => (
+                  <li key={t} className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 ring-1 ring-white/25">
+                    <BadgeCheck className="size-4" aria-hidden="true" /> {t}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <Button asChild size="xl" className="shrink-0 bg-white font-bold text-blue-800 shadow-xl hover:bg-white/90">
+              <Link to="/auth" search={{ mode: "signup", as: "owner" }}>
+                List your salon <ArrowRight />
+              </Link>
+            </Button>
           </div>
-          <Button asChild variant="hero" size="xl">
-            <Link to="/auth" search={{ mode: "signup", as: "owner" }}>
-              List your salon
-            </Link>
-          </Button>
         </div>
       </section>
     </>
