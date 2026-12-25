@@ -3,6 +3,9 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowRight,
+  BadgeCheck,
+  Clock,
+  IndianRupee,
   CalendarCheck,
   Scissors,
   Search,
@@ -74,35 +77,56 @@ function Landing() {
   return (
     <>
       {/* Hero */}
-      <section className="relative isolate overflow-hidden">
+      <section className="relative isolate overflow-hidden bg-[oklch(0.18_0.05_255)] text-white sm:rounded-b-[2.5rem]">
         <img
           src={heroImg}
           alt="A barber giving a fade haircut in a premium barbershop"
           width={1600}
           height={1008}
-          className="absolute inset-0 -z-10 size-full object-cover opacity-40"
+          className="absolute inset-0 -z-10 size-full object-cover opacity-60"
           fetchPriority="high"
         />
-        <div className="absolute inset-0 -z-10 bg-hero-fade" />
-        <div className="container-page pb-16 pt-20 sm:pb-24 sm:pt-28">
+        <div className="absolute inset-0 -z-10 bg-gradient-to-b from-[oklch(0.16_0.05_255/0.55)] via-[oklch(0.16_0.05_255/0.75)] to-[oklch(0.14_0.05_255/0.97)]" />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-24 -top-24 -z-10 size-80 rounded-full bg-sky-400/25 blur-3xl"
+        />
+        <div className="container-page pb-14 pt-14 sm:pb-24 sm:pt-24">
           <div className="max-w-2xl animate-rise">
-            <p className="text-sm font-bold uppercase tracking-[0.25em] text-primary">
+            <p className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3 py-1 text-xs font-bold uppercase tracking-[0.2em] backdrop-blur">
+              <span className="size-2 animate-pulse rounded-full bg-emerald-400" aria-hidden="true" />
               Salons · Barbers · India
             </p>
-            <h1 className="mt-4 font-display text-5xl font-black leading-[1.05] text-foreground sm:text-6xl lg:text-7xl">
+            <h1 className="mt-5 font-display text-5xl font-black leading-[1.02] tracking-tight drop-shadow-lg sm:text-6xl lg:text-7xl">
               Look sharp.
               <br />
-              <span className="text-gold-gradient">Book in seconds.</span>
+              <span className="bg-gradient-to-r from-sky-300 via-cyan-200 to-amber-200 bg-clip-text text-transparent">
+                Book in seconds.
+              </span>
             </h1>
-            <p className="mt-5 max-w-lg text-lg font-semibold text-foreground/90">
-              Discover trusted salons and barbers near you, compare prices in rupees, and pick a
-              slot that fits your day.
+            <p className="mt-5 max-w-lg text-lg font-semibold leading-relaxed text-white/90 drop-shadow">
+              Find trusted salons and barbers near you, compare prices in rupees, and grab a slot
+              that fits your day.
             </p>
+            <ul className="mt-6 flex flex-wrap gap-2 text-sm font-semibold">
+              {[
+                { icon: BadgeCheck, label: "Verified salons" },
+                { icon: Clock, label: "Book in 30 seconds" },
+                { icon: IndianRupee, label: "Pay at the salon" },
+              ].map((b) => (
+                <li
+                  key={b.label}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1.5 ring-1 ring-white/20 backdrop-blur"
+                >
+                  <b.icon className="size-4 text-sky-300" aria-hidden="true" /> {b.label}
+                </li>
+              ))}
+            </ul>
           </div>
 
           <form
             onSubmit={onSearch}
-            className="mt-8 grid max-w-3xl gap-2 rounded-2xl border border-border bg-card/90 p-2 shadow-card backdrop-blur sm:grid-cols-[1fr_auto]"
+            className="mt-8 grid max-w-3xl gap-2 rounded-2xl bg-white p-2 text-foreground shadow-2xl shadow-black/40 sm:grid-cols-[1fr_auto]"
             role="search"
             aria-label="Find a salon"
           >
@@ -122,13 +146,13 @@ function Landing() {
               />
             </div>
             <Button type="submit" variant="hero" size="xl">
-              Search
+              <Search /> Search
             </Button>
           </form>
 
           {!user && (
-            <div className="mt-6 flex flex-wrap items-center gap-3 text-sm">
-              <Button asChild variant="goldOutline">
+            <div className="mt-6 flex flex-wrap items-center gap-4 text-sm">
+              <Button asChild size="lg" className="bg-white font-bold text-[oklch(0.25_0.08_255)] hover:bg-white/90">
                 <Link to="/auth" search={{ mode: "signup" }}>
                   Create free account
                 </Link>
@@ -136,9 +160,9 @@ function Landing() {
               <Link
                 to="/auth"
                 search={{ mode: "signin" }}
-                className="font-medium text-foreground/80 hover:text-foreground"
+                className="font-semibold text-white/85 hover:text-white"
               >
-                Already a member? <span className="text-primary">Sign in</span>
+                Already a member? <span className="text-sky-300 underline-offset-4 hover:underline">Sign in</span>
               </Link>
             </div>
           )}
