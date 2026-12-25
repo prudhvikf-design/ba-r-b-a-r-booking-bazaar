@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { MessageCircle, Navigation, Phone, Plus, Send, Star } from "lucide-react";
+import { BookmarkPlus, MessageCircle, Navigation, Phone, Plus, Send, Star } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { AddSalonDialog } from "@/components/admin/admin-manage";
 import { useAuth } from "@/lib/auth";
@@ -61,6 +63,19 @@ export function GoogleNearby({
       </a>
     );
   }
+  const saveProspect = async (g: GoogleSalon) => {
+    const { error } = await supabase.from("salon_prospects").insert({
+      name: g.name,
+      phone: g.phone,
+      address_line: g.address || null,
+      area: g.area || null,
+      city: g.city || null,
+      maps_url: g.mapsUrl,
+      source: enabled.data?.source === "google" ? "google_maps" : "openstreetmap",
+    });
+    if (error && error.code !== "23505") toast.error("Couldn't save");
+    else toast.success(error ? "Already in your invite list" : "Saved to Admin → Invite list");
+  };
   const hide = new Set(hideNames.map((n) => n.trim().toLowerCase()));
   const rows = (q.data ?? []).filter((g) => !hide.has(g.name.trim().toLowerCase()));
   if (!rows.length) {
@@ -134,6 +149,11 @@ export function GoogleNearby({
                     <a href={`sms:${g.phone.replace(/\s/g, "")}?body=${encodeURIComponent(inviteText(g.name))}`}>
                       <Send /> Invite by SMS
                     </a>
+                  </Button>
+                )}
+                {isAdmin && (
+                  <Button size="sm" variant="outline" onClick={() => void saveProspect(g)}>
+                    <BookmarkPlus /> Save to invite list
                   </Button>
                 )}
                 {isAdmin && (

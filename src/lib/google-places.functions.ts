@@ -38,16 +38,31 @@ async function osmNearby(lat: number, lng: number, radiusKm: number): Promise<Go
   const r = Math.round(radiusKm * 1000);
   const sel = `["shop"~"^(hairdresser|barber|beauty)$"]["name"](around:${r},${lat},${lng})`;
   const query = `[out:json][timeout:20];(node${sel};way${sel};);out center tags 60;`;
-  const res = await fetch("https://overpass-api.de/api/interpreter", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/x-www-form-urlencoded",
-      "User-Agent": "BaRbaR/1.0 (ba-r-b-a-r-booking-bazaar.vercel.app)",
-    },
-    body: `data=${encodeURIComponent(query)}`,
-  });
-  if (!res.ok) throw new Error("Couldn't load nearby salons right now");
-  const json = (await res.json()) as { elements?: OsmEl[] };
+  // Try the main OpenStreetMap server first, then a public mirror if it is busy.
+  const servers = [
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter",
+  ];
+  let json: { elements?: OsmEl[] } | null = null;
+  for (const url of servers) {
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          "User-Agent": "BaRbaR/1.0 (ba-r-b-a-r-booking-bazaar.vercel.app)",
+        },
+        body: `data=${encodeURIComponent(query)}`,
+        signal: AbortSignal.timeout(15_000),
+      });
+      if (!res.ok) continue;
+      json = (await res.json()) as { elements?: OsmEl[] };
+      break;
+    } catch {
+      // try the next server
+    }
+  }
+  if (!json) throw new Error("Couldn't load nearby salons right now");
   const dist = (a: number, b: number) => (a - lat) ** 2 + ((b - lng) * Math.cos((lat * Math.PI) / 180)) ** 2;
   return (json.elements ?? [])
     .map((e) => {
